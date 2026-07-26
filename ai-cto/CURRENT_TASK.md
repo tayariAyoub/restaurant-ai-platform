@@ -2,81 +2,89 @@
 
 ## Task ID
 
-`RAI-006`
+`RAI-007`
 
 ## Title
 
-Show owner-visible email notification health on the admin dashboard.
+Strengthen reservation/contact validation and reservation status integrity.
 
 ## State
 
-`APPROVED`
-
-Implementation commit: `6903b2b` - `Show dashboard notification health`.
-
-CTO decision: `APPROVED`.
+`READY_FOR_ENGINEERING`
 
 ## Problem
 
-RestaurantAI can create public orders and reservation/contact requests, and RAI hardening added email notifications when SMTP configuration is present. If SMTP configuration is missing or incomplete, the customer request still succeeds and the backend logs the issue, but the restaurant owner/admin dashboard does not show whether email alerts are actually configured.
+RestaurantAI can receive public reservation/contact requests, but the backend still accepts loose reservation/contact strings and arbitrary admin reservation status values. The frontend guides customers through reasonable forms, yet direct API clients can submit whitespace-only names, overlong text fields, malformed date/time strings, or arbitrary reservation statuses.
 
-For a restaurant pilot, missing an order or table request is a major trust failure. Owners need a visible dashboard signal that new requests are saved in RestaurantAI but email alerts may not be active.
+For a first restaurant pilot, reservation records must be clean enough for an owner to act on. Bad payloads should fail before they become noisy admin data, while valid current public forms must keep working.
 
 ## Repository Evidence
 
-- `backend/app/services/notifications.py` sends order and reservation/contact emails only when `SMTP_HOST`, `SMTP_FROM_EMAIL`, and `NOTIFICATION_TO_EMAIL` are configured.
-- `missing_notification_config()` returns the missing notification configuration keys.
-- Public order/reservation tests in `backend/tests/test_tenant_safety.py` prove missing notification config does not break customer requests and only logs.
-- `backend/app/services/admin_console.py` builds `DashboardStats` for `/admin/dashboard`.
-- `backend/app/schemas.py` defines `DashboardStats` without notification health.
-- `frontend/app/admin/dashboard/page.tsx` already renders owner and super-admin dashboard status cards from `/admin/dashboard`.
-- `frontend/lib/types.ts` defines the matching `DashboardStats` frontend type.
-- No existing dashboard page test file was found.
+- `backend/app/models.py` stores `ContactRequest.name`, `email`, `phone`, `party_size`, `requested_at`, `message`, and `status`; `requested_at` is a `String(80)` and `status` defaults to `"new"`.
+- `backend/app/schemas.py` defines `ContactCreate` with `name: str`, `email: EmailStr`, optional `phone`, bounded `party_size`, loose `requested_at: str`, and loose `message: str`.
+- `backend/app/schemas.py` defines `ReservationStatusUpdate.status` as a plain string.
+- `backend/app/api/public.py` creates reservation/contact rows from `ContactCreate` and already enforces `reservations_enabled`.
+- `backend/app/services/guest_activity.py` scopes reservation status updates to the owner restaurant, but stores whatever status string it receives.
+- `frontend/components/RestaurantSite.tsx`, `frontend/components/public/restaurant/ImmersiveRestaurantExperience.tsx`, `frontend/components/public/restaurant/ReservationPanel.tsx`, `frontend/components/public/restaurant/WiseAyoTheme.tsx`, and `frontend/app/contact/page.tsx` contain public reservation/contact forms that post the existing payload shape.
+- `frontend/components/admin/RestaurantEditor.tsx` uses the reservation statuses `new`, `confirmed`, `declined`, and `completed`.
+- `backend/tests/test_tenant_safety.py` already covers reservation tenant scoping, disabled-reservation rejection, successful reservation creation, and notifications, but not malformed reservation/contact data or arbitrary status values.
+- Existing Alembic schema stores `requested_at` as a string, so normalized date/time columns would require a migration and are outside this small hardening slice.
 
 ## Affected Users
 
-- Restaurant owners relying on email alerts for new orders and reservation requests.
-- Super admins responsible for setting up restaurant pilots.
-- Ayoub during demos and first pilots, because notification misconfiguration must be visible before it becomes a missed-order incident.
+- Restaurant owners reviewing table/contact requests in the admin dashboard.
+- Customers submitting public reservation/contact forms.
+- Ayoub during restaurant demos, because messy or impossible reservation records reduce trust quickly.
 
 ## Business Value
 
-This makes the existing notification feature operationally trustworthy. It turns a hidden backend log into an owner-visible action item before real customers depend on it.
+This improves the trustworthiness of a core customer conversion path. Clean reservation/contact data makes owner follow-up easier and reduces the risk that API bypasses or bad form input pollute the pilot restaurant's request queue.
 
 ## Exact Scope
 
-Implement a small notification health signal:
+Implement a small validation hardening slice:
 
-- Add a backend notification health summary derived from existing notification config, without exposing secrets.
-- Include the summary in `DashboardStats`.
-- Show a compact dashboard panel/banner for owners and admins:
-  - green/ready when required email notification config is present;
-  - amber/warning when required config is missing;
-  - explain that orders/reservations are still saved in the dashboard even when email alerts are not active;
-  - list only safe missing environment variable names, not values.
-- Add backend tests for configured and missing notification health.
-- Add focused frontend dashboard tests for warning and configured states.
+- Normalize public reservation/contact payload strings by trimming whitespace before storage.
+- Require a useful customer name and preserve `EmailStr` email validation.
+- Keep `party_size` within the existing 1 to 100 range.
+- Bound optional public text fields so they fit the existing database columns and do not allow unbounded message bodies:
+  - `phone` must fit the current column and remain optional.
+  - `requested_at` must fit the current column and remain optional for legacy contact compatibility.
+  - `message` must be capped to a practical plain-text length.
+- Reject machine-readable past reservation date/time values when they are clearly parseable as ISO/date/datetime-local input.
+- Preserve backward compatibility for existing natural-language `requested_at` values such as `Friday 19:00` until a future migration introduces structured reservation date/time fields.
+- Restrict reservation status updates to the owner UI's existing statuses: `new`, `confirmed`, `declined`, and `completed`.
+- Normalize accepted reservation status updates to lowercase.
+- Add light frontend guardrails matching the backend where safe, without changing the public API route or payload shape.
+- Add backend and frontend tests for the changed behavior.
 
 Likely files:
 
-- `backend/app/services/notifications.py`
-- `backend/app/services/admin_console.py`
 - `backend/app/schemas.py`
-- `backend/tests/test_admin_console.py`
-- `frontend/lib/types.ts`
-- `frontend/app/admin/dashboard/page.tsx`
-- `frontend/app/admin/dashboard/page.test.tsx`
+- `backend/app/services/guest_activity.py`
+- `backend/tests/test_tenant_safety.py`
+- `frontend/components/RestaurantSite.tsx`
+- `frontend/components/public/restaurant/ImmersiveRestaurantExperience.tsx`
+- `frontend/components/public/restaurant/ReservationPanel.tsx`
+- `frontend/components/public/restaurant/WiseAyoTheme.tsx`
+- `frontend/app/contact/page.tsx`
+- focused frontend tests as needed
 - `ai-cto/IMPLEMENTATION_REPORT.md`
 - `ai-cto/RUN_STATE.json`
 
 ## Acceptance Criteria
 
-- `/admin/dashboard` includes non-secret notification health data.
-- Missing SMTP notification config is visible in the admin dashboard with clear fallback guidance.
-- Configured SMTP notification state is visible as ready/healthy.
-- No SMTP usernames/passwords or secret values are exposed.
-- Existing order/reservation creation behavior is unchanged.
-- No new notification channels, SMS, payments, database schema, migrations, pricing, legal, deployment, domains, DNS, or customer communication changes.
+- Public reservation/contact creation trims name, email, phone, requested date/time, and message before storing.
+- Whitespace-only or one-character customer names are rejected.
+- Overlong phone, requested date/time, or message values are rejected before database write.
+- Clearly past ISO/date/datetime-local reservation times are rejected.
+- Existing natural-language requested times such as `Friday 19:00` still work.
+- Existing valid classic and Wise & Ayo reservation form payloads still work.
+- Reservation status updates accept only `new`, `confirmed`, `declined`, and `completed`.
+- Accepted status updates are stored in lowercase.
+- Tenant isolation and disabled-reservation behavior from earlier tasks remain unchanged.
+- No database schema or Alembic migration is added.
+- No public route path, order payload, admin redesign, pricing, legal, deployment, domain/DNS, payment, customer communication, or production secret behavior changes.
 
 ## Tests Required
 
@@ -84,14 +92,14 @@ Run focused backend tests:
 
 ```powershell
 cd backend
-python -m pytest tests/test_admin_console.py
+python -m pytest tests/test_tenant_safety.py
 ```
 
-Run focused frontend tests:
+Run focused frontend tests covering reservation forms:
 
 ```powershell
 cd frontend
-pnpm.cmd test -- dashboard
+pnpm.cmd test -- RestaurantSite.test.tsx WiseAyoTheme.test.tsx
 ```
 
 Run full backend tests:
@@ -101,7 +109,7 @@ cd backend
 python -m pytest
 ```
 
-Run full frontend tests and build:
+Run full frontend tests and build if frontend files changed:
 
 ```powershell
 cd frontend
@@ -109,33 +117,41 @@ pnpm.cmd test
 pnpm.cmd build
 ```
 
+Run whitespace/JSON checks:
+
+```powershell
+git diff --check
+python -m json.tool ai-cto/RUN_STATE.json
+```
+
 ## Prohibited Unrelated Changes
 
-- Do not add SMS, push notifications, webhooks, or a notification center.
-- Do not change public order/reservation payloads or behavior.
-- Do not expose SMTP credentials or secret values.
-- Do not add database schema or migrations.
-- Do not redesign the dashboard.
-- Do not touch pricing, legal pages, domains, DNS, deployment, secrets, or customer communication.
+- Do not add a reservations availability engine, calendars, table inventory, duplicate detection, payments, SMS, notification center, or CRM workflow.
+- Do not add database schema or migrations for this task.
+- Do not change public API route paths or order/reservation payload shape.
+- Do not touch demo theme visual design beyond safe form attributes/validation.
+- Do not weaken existing tests, auth, tenant isolation, notification behavior, production config blockers, or rate limiting.
 - Do not merge into `main` or `ai-production-saas-upgrade`.
-- Do not deploy or force-push.
+- Do not deploy, force-push, change pricing, legal documents, domains, DNS, production secrets, or contact customers.
 
 ## Risks
 
-- Dashboard API shape changes must stay backward-compatible enough for frontend updates in the same branch.
-- The warning copy must be operationally useful without exposing infrastructure secrets to restaurant owners.
-- Tests must not depend on real SMTP or environment secrets.
+- Date/time validation can reject legitimate text if too aggressive, so parseable past dates should be rejected while current natural-language strings remain accepted.
+- Frontend tests using fixed dates must use stable future dates.
+- Tight phone validation could reject valid international phone formats, so this task should bound length and trim rather than enforce a narrow phone-number regex.
+- Status validation must align with the existing owner UI statuses to avoid breaking the reservation management workflow.
 
 ## Completion Evidence
 
 Codex must provide:
 
 - files changed;
-- exact dashboard notification health fields;
+- exact validation rules added;
 - tests added/updated;
-- validation command results;
-- frontend build result;
-- final git status;
+- focused and full backend test results;
+- focused and full frontend test/build results if frontend changed;
+- whitespace and JSON validation results;
 - implementation commit hash;
-- confirmation that the task branch was integrated into `autonomous-integration` only after CTO approval;
-- note that no merge to `main` or `ai-production-saas-upgrade`, deployment, force-push, destructive operation, or founder-only action occurred.
+- CTO review decision;
+- confirmation that the approved task branch was pushed and integrated into `autonomous-integration`;
+- confirmation that no merge to `main` or `ai-production-saas-upgrade`, deployment, force-push, destructive operation, or founder-only action occurred.
