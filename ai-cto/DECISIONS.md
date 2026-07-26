@@ -157,3 +157,21 @@ Consequences:
 - Reservation status updates are limited to `new`, `confirmed`, `declined`, and `completed`, and accepted values are stored lowercase.
 - `ContactOut` is separate from `ContactCreate` so historical stored reservations can still serialize.
 - This does not add availability, table inventory, duplicate detection, guest confirmation, calendar integrations, database schema changes, or migrations.
+
+## 2026-07-26 - Add Cookie Admin CSRF Origin Protection
+
+Decision: Approve RAI-008 on `autonomous/rai-008-cookie-admin-csrf`.
+
+Reasoning:
+
+- HttpOnly admin cookies improve token storage safety but require CSRF-specific protection for browser-attached credentials.
+- The repository already validates frontend origins for CORS, making an Origin/Referer check the smallest safe hardening step.
+- The guard should protect cookie-auth admin mutations without changing public routes or bearer-token API compatibility.
+
+Consequences:
+
+- Unsafe cookie-auth admin mutations under `/api/admin` now require a trusted frontend `Origin` or fallback `Referer`.
+- Missing, `null`, malformed, or untrusted origins/referers are rejected with `403`.
+- Safe admin reads, public customer routes, bearer-token requests, and disabled cookie-auth mode remain unblocked by this middleware.
+- This is an origin/referer guard, not a full CSRF token system.
+- Deployments must preserve `Origin` or `Referer` headers for cookie-auth admin mutations.

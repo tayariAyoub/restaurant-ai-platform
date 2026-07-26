@@ -8,41 +8,41 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
    - Evidence: backend and frontend unit/component tests exist; no browser E2E suite is present in package scripts.
    - Value: catches integration failures before demos.
 
-2. Add CSRF-specific hardening for cookie-auth admin mutations.
-   - Evidence: RAI-002 makes HttpOnly cookie admin sessions usable from the frontend; backend relies on SameSite/CORS but has no explicit CSRF token or origin-check test suite for admin mutations.
-   - Value: completes the security story for cookie-auth deployments.
-
-3. Improve admin dashboard actionability for first restaurant pilots.
+2. Improve admin dashboard actionability for first restaurant pilots.
    - Evidence: admin pages and analytics overview exist; README demo flow depends on owner workflow confidence.
    - Value: helps owners understand what to do next.
 
-4. Define production legal/operator content handoff and configuration boundaries.
+3. Define production legal/operator content handoff and configuration boundaries.
    - Evidence: German Impressum/Datenschutz placeholder pages exist and docs warn legal content must be adapted.
    - Value: avoids presenting placeholder legal content as launch-ready.
 
-5. Add a stricter production Content Security Policy.
+4. Add a stricter production Content Security Policy.
    - Evidence: `docs/PRODUCTION_READINESS.md` says strict Content Security Policy is not implemented yet.
    - Value: improves browser-side production security before public pilots.
 
-6. Add backup/restore documentation and automated restore verification.
+5. Add backup/restore documentation and automated restore verification.
     - Evidence: production readiness docs mention deployment gaps, but backup/restore drills are not implemented or tested.
     - Value: improves recoverability for real operators.
 
-7. Improve mobile accessibility checks for public routes and admin workflows.
+6. Improve mobile accessibility checks for public routes and admin workflows.
     - Evidence: responsive/component tests exist, but no dedicated accessibility workflow is documented in package scripts.
     - Value: reduces customer conversion and owner-dashboard usability risk on phones.
 
-8. Implement durable S3-compatible upload storage.
+7. Implement durable S3-compatible upload storage.
     - Evidence: RAI-005 blocks production with `STORAGE_PROVIDER=local`; no durable upload provider exists yet.
     - Value: enables safe production use of images, videos, and AI knowledge documents.
 
-9. Add notification delivery audit trail or test-email action.
+8. Add notification delivery audit trail or test-email action.
     - Evidence: RAI-006 shows notification config health, but there is no owner-visible delivery history or test-send action.
     - Value: helps operators verify alerts before opening to real customers.
 
-10. Review legacy public routes and demo fallback exposure.
+9. Review legacy public routes and demo fallback exposure.
     - Evidence: legacy public routes such as `/contact`, `/menu`, `/restaurant`, and `/chat` are still referenced in the repository alongside slug-based restaurant routes.
     - Value: reduces confusing demo surface area before real restaurant outreach.
+
+10. Improve SEO for multiple restaurant slugs and theme variants.
+    - Evidence: slug-based public routes and sitemap generation exist, but SEO maturity beyond current route metadata remains a later backlog item.
+    - Value: improves restaurant discoverability after core production hardening.
 
 ## Completed
 
@@ -67,9 +67,10 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 - RAI-007: Strengthen reservation/contact validation and reservation status integrity.
   - Completed on branch `autonomous/rai-007-reservation-contact-validation`.
   - Evidence: `ContactCreate` now trims/bounds public reservation/contact payloads, rejects clearly past machine-readable requested times, preserves natural-language requested times, and reservation statuses are limited to the owner UI's supported values with tests.
+- RAI-008: Add CSRF origin protection for cookie-auth admin mutations.
+  - Completed on branch `autonomous/rai-008-cookie-admin-csrf`.
+  - Evidence: unsafe cookie-auth admin mutations now require a trusted frontend `Origin` or fallback `Referer`, while safe methods, bearer calls, and public routes remain unblocked with tests.
 
 ## Later
 
 - Expand AI setup quality scoring and unanswered-question workflows.
-- Improve SEO for multiple restaurant slugs and theme variants.
-- Decide whether the committed `restaurant-ai-platform-last-work.zip` should remain in the repository.

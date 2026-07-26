@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-007-reservation-contact-validation`.
+Branch inspected: `autonomous/rai-008-cookie-admin-csrf`.
 
-Latest implementation commit inspected: `d2ec0f5` - `Harden reservation contact validation`.
+Latest implementation commit inspected: `83ea294` - `Add cookie admin CSRF protection`.
 
 ## Repository Evidence
 
@@ -32,6 +32,7 @@ Latest implementation commit inspected: `d2ec0f5` - `Harden reservation contact 
 - Backend auth supports optional HttpOnly cookie auth when `AUTH_COOKIE_ENABLED=true`, while bearer-token behavior remains available for compatibility.
 - RAI-002 adds frontend support for `NEXT_PUBLIC_AUTH_COOKIE_ENABLED=true`; in that mode login removes stale `restaurant_ai_token`, admin requests include browser credentials, and `AdminShell` allows cookie-only sessions to be validated by `/auth/me`.
 - RAI-006 adds owner and super-admin dashboard visibility for email notification health.
+- RAI-008 adds backend Origin/Referer CSRF protection for unsafe cookie-auth admin mutations while preserving bearer-token compatibility.
 - Bearer/localStorage admin auth remains the default when `NEXT_PUBLIC_AUTH_COOKIE_ENABLED` is not true.
 
 ## Backend Evidence
@@ -55,12 +56,10 @@ Latest implementation commit inspected: `d2ec0f5` - `Harden reservation contact 
 
 - Backend has tests covering tenant safety, security hardening, auth cookies, rate limits, storage, migrations, admin console, admin restaurants, images, documents, loading video, reliability, and knowledge flows.
 - Frontend has tests covering public restaurant pages, login, cookie-aware auth helpers, admin API request headers/credentials, AdminShell cookie gating, RestaurantSite, Wise & Ayo reservations, ChatWidget, admin components, visual builder, menu builder, theme engine, and schema/theme utilities.
-- Latest validation during RAI-007:
-  - focused tenant-safety backend tests: 73 tests passed.
-  - focused reservation frontend command: 27 test files, 155 tests passed.
-  - `python -m pytest`: 186 backend tests passed.
-  - `pnpm.cmd test`: 27 frontend test files, 155 tests passed.
-  - `pnpm.cmd build`: Next.js production build passed.
+- Latest validation during RAI-008:
+  - focused CSRF/security/auth backend tests: 21 tests passed.
+  - `python -m pytest`: 198 backend tests passed.
+  - frontend validation was not required because RAI-008 changed no frontend files.
 
 ## Production Readiness Evidence
 
@@ -72,7 +71,7 @@ Latest implementation commit inspected: `d2ec0f5` - `Harden reservation contact 
 
 ## Known Current Risks From Evidence
 
-- Cookie-auth admin sessions are now usable from the frontend, but explicit CSRF-token/origin-check hardening for admin mutations is still future work.
+- Cookie-auth admin mutations now have backend Origin/Referer enforcement, but this is not a full synchronizer-token CSRF system and deployments must preserve those headers.
 - Bearer/localStorage admin auth remains available by default for local development and compatibility.
 - Production upload storage is blocked while only local storage exists; a durable provider is still required before real hosted upload use.
 - Notification configuration health is visible, but live SMTP deliverability, delivery audit history, and a test-email action are not implemented.

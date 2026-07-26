@@ -10,7 +10,11 @@ Add CSRF origin protection for cookie-auth admin mutations.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`APPROVED`
+
+Implementation commit: `83ea294` - `Add cookie admin CSRF protection`.
+
+CTO decision: `APPROVED`.
 
 ## Problem
 
