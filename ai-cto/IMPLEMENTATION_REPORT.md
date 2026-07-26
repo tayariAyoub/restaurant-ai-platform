@@ -4,11 +4,13 @@ Task: `RAI-016` - Add dialect-aware Alembic drift verification for pgvector.
 
 Branch: `autonomous/rai-016-pgvector-migration-drift`.
 
-Implementation status: `READY_FOR_REVIEW`.
+Implementation status: `APPROVED`.
 
 ## Summary
 
 Added a narrow Alembic type-comparison callback so local non-PostgreSQL drift checks do not report the known `knowledge_chunks.embedding` false positive. Alembic type comparison remains enabled for all other columns and normal PostgreSQL environments.
+
+Implementation commit reviewed: `3973f55`.
 
 The regression test now upgrades a temporary SQLite database to Alembic head and runs `command.check(config)` so migration drift verification is exercised by pytest.
 
@@ -89,7 +91,7 @@ git diff --check
 python -m json.tool ai-cto/RUN_STATE.json
 ```
 
-Result: both passed before report finalization.
+Result: both passed.
 
 ## Notes And Non-Changes
 

@@ -318,3 +318,23 @@ Consequences:
 - Persisted notification delivery audit history remains a later reliability task.
 - Product readiness remains `NOT_READY_FOR_PILOT` because legal/operator approval and real S3/infrastructure verification still require founder/operator inputs.
 - The next safe autonomous blocker should be PostgreSQL-aware migration drift verification unless Ayoub provides legal/S3 inputs.
+
+## 2026-07-26 - Add Pgvector-Aware Migration Drift Check
+
+Decision: Approve RAI-016 on `autonomous/rai-016-pgvector-migration-drift`.
+
+Reasoning:
+
+- RAI-010 found SQLite `alembic check` noise for `knowledge_chunks.embedding` because PostgreSQL uses pgvector `Vector(1536)` while SQLite migration tests intentionally use JSON.
+- Alembic type comparison should remain enabled because broad suppression would hide real schema drift.
+- A narrow comparator for only the non-PostgreSQL pgvector fallback preserves useful type checking while closing the known false positive.
+- Adding `command.check(config)` after a fresh SQLite upgrade turns drift verification into an automated regression test.
+
+Consequences:
+
+- Local migration drift checks are more trustworthy.
+- PostgreSQL and non-embedding columns still use normal Alembic type comparison.
+- No model, schema, or migration revision changed.
+- Real PostgreSQL-backed drift verification and migration rehearsal remain future work when pilot infrastructure exists.
+- Product readiness remains `NOT_READY_FOR_PILOT` because legal/operator approval and real S3/infrastructure verification still require founder/operator inputs.
+- The next safe autonomous blocker should be strict production CSP unless Ayoub provides legal/S3 inputs.

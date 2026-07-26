@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous-integration`.
+Branch inspected: `autonomous/rai-016-pgvector-migration-drift`.
 
-Latest approved integration commit inspected: `894aeeb` - `Approve notification test email action`.
+Latest implementation commit inspected: `3973f55` - `Add pgvector-aware migration drift check`.
 
 Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
@@ -87,6 +87,7 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - The explicit local/demo startup schema bridge now stamps the Alembic head after schema preparation succeeds so local Docker readiness reports the real migration baseline.
 - Strict Content Security Policy is explicitly not implemented yet.
 - Production still rejects `STORAGE_PROVIDER=local`; configured `STORAGE_PROVIDER=s3` is now allowed when required S3 settings are present.
+- RAI-016 adds a dialect-aware Alembic comparator and migration test so local SQLite `alembic check` no longer reports the intentional `knowledge_chunks.embedding` pgvector/JSON fallback as drift, while normal type comparison remains active elsewhere.
 
 ## Known Current Risks From Evidence
 
@@ -96,7 +97,7 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - Cookie-auth admin mutations now have backend Origin/Referer enforcement, but this is not a full synchronizer-token CSRF system and deployments must preserve those headers.
 - Bearer/localStorage admin auth remains available by default for local development and compatibility.
 - Notification configuration health and a dashboard test-email action are visible, but persisted delivery audit history is not implemented.
-- Database migration discipline is Alembic-based, but backup/restore drills and practiced production migration runbooks are still missing.
+- Database migration discipline is Alembic-based and the local pgvector/SQLite drift false positive is covered, but backup/restore drills, practiced production migration runbooks, and real PostgreSQL-backed drift verification are still missing.
 - Browser E2E coverage now exists as a small mocked Chromium smoke, but live full-stack browser testing against real backend services and production-like infrastructure is still not implemented.
 - Real production deployment details, backups, monitoring, and incident procedures are not yet implemented in code.
 - Reservation/contact data still stores `requested_at` as a loose string rather than normalized date/time fields; RAI-007 validates and bounds incoming data but does not replace the data model.

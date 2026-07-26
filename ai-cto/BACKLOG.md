@@ -15,38 +15,38 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
    - Value: proves real restaurant media survives production hosting and is browser-accessible.
    - Status: requires founder/operator infrastructure and credentials before autonomous verification can run.
 
-3. Add PostgreSQL-aware migration drift verification for pgvector.
-   - Evidence: RAI-010 manual SQLite `alembic check` reported JSON versus `Vector(1536)` for `knowledge_chunks.embedding`.
-   - Value: improves migration confidence without hiding dialect-specific differences.
-
-4. Add a stricter production Content Security Policy.
+3. Add a stricter production Content Security Policy.
    - Evidence: `docs/PRODUCTION_READINESS.md` says strict Content Security Policy is not implemented yet.
    - Value: improves browser-side production security before public pilots.
 
-5. Reduce visible lint warning backlog with targeted component tasks.
+4. Reduce visible lint warning backlog with targeted component tasks.
    - Evidence: RAI-011 restored lint with `0 errors` and `71 warnings`, mostly image optimization, unused variables, set-state-in-effect, and exhaustive-deps.
    - Value: improves frontend maintainability without broad formatting churn.
 
-6. Improve admin dashboard actionability for first restaurant pilots.
+5. Improve admin dashboard actionability for first restaurant pilots.
    - Evidence: admin pages and analytics overview exist, but owners still need clearer first-run guidance and operational next steps.
    - Value: helps owners understand what to do next.
 
-7. Perform a German copy, encoding, mobile, and accessibility polish pass.
+6. Perform a German copy, encoding, mobile, and accessibility polish pass.
    - Evidence: RAI-010 identified minor copy/encoding polish and no dedicated automated accessibility workflow.
    - Value: improves professionalism after release blockers are closed.
 
-8. Add a first-pilot backup, restore, and migration rehearsal checklist.
+7. Add a first-pilot backup, restore, and migration rehearsal checklist.
    - Evidence: `docs/PRODUCTION_READINESS.md` documents backups and migrations, but RAI-010 still found no practiced backup/restore drill or production runbook evidence.
    - Value: reduces operational risk before any real restaurant data is accepted.
 
-9. Expand browser E2E from smoke to live full-stack pilot checks after environment setup.
+8. Expand browser E2E from smoke to live full-stack pilot checks after environment setup.
    - Evidence: RAI-014 added mocked Chromium smoke coverage, but no live backend/browser E2E against production-like services exists.
    - Value: catches integration failures that mocks cannot cover once a pilot environment exists.
    - Status: depends on a configured pilot environment.
 
-10. Add persisted notification delivery audit history.
+9. Add persisted notification delivery audit history.
    - Evidence: RAI-015 added a manual dashboard test email action, but successful/failed production notification attempts are still only visible through logs.
    - Value: helps operators and support debug missed alerts after a pilot environment exists.
+
+10. Move rate limiting to a shared store before scaled production traffic.
+   - Evidence: RAI-010 identified in-memory per-process rate limiting.
+   - Value: makes abuse protection consistent under multi-process or multi-instance deployments.
 
 ## Completed
 
@@ -95,6 +95,9 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - RAI-015: Add an owner-visible notification test email action.
   - Completed on branch `autonomous/rai-015-notification-test-email`.
   - Evidence: `POST /admin/notifications/test-email` returns safe `sent`, `missing_config`, or `send_failed` statuses; dashboard notification health now includes a test-email action; backend and frontend tests cover missing config, successful send, send failure, and dashboard UI behavior.
+- RAI-016: Add dialect-aware Alembic drift verification for pgvector.
+  - Completed on branch `autonomous/rai-016-pgvector-migration-drift`.
+  - Evidence: Alembic type comparison now suppresses only the intentional non-PostgreSQL `knowledge_chunks.embedding` pgvector fallback mismatch; `tests/test_alembic_migrations.py` runs `command.check` after a fresh SQLite upgrade and passes.
 
 ## Later
 

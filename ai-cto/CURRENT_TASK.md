@@ -10,7 +10,7 @@ Add dialect-aware Alembic drift verification for pgvector.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`APPROVED`
 
 ## Problem
 
