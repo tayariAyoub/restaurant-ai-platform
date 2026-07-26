@@ -2,139 +2,198 @@
 
 ## Task ID
 
-`RAI-009`
+`RAI-010`
 
 ## Title
 
-Add critical backend smoke coverage for first-demo customer and owner flows.
+Integrated release-readiness audit for a controlled first restaurant pilot.
 
 ## State
 
-`APPROVED`
+`READY_FOR_ENGINEERING`
 
-Implementation commit: `9e0fd82` - `Add demo flow smoke coverage`.
+## Audit Objective
 
-CTO decision: `APPROVED`.
+Determine whether the complete RestaurantAI product on `autonomous-integration` is ready for a controlled first restaurant pilot. This is an audit and evidence task first. Do not add new features unless the audit identifies a concrete critical or high release blocker that is small, isolated, non-destructive, testable, and does not require founder approval or paid external infrastructure.
 
-## Problem
+The final product readiness verdict must be exactly one of:
 
-RestaurantAI has many focused backend and frontend tests, but there is no single smoke test that walks the first-demo path through mounted API routers: an owner logs in, a public restaurant page can load its live data, a guest creates a reservation, a guest places an order, the guest can track that order, and the owner dashboard can see the resulting operational work.
+- `READY_FOR_PILOT`
+- `READY_FOR_PILOT_WITH_CONDITIONS`
+- `NOT_READY_FOR_PILOT`
 
-The backlog calls for end-to-end smoke coverage. The repository does not currently include Playwright, Cypress, or an E2E package script, so adding a browser E2E framework would be a larger tooling decision. The highest-value safe slice now is route-level smoke coverage using the existing FastAPI `TestClient` and real backend routers.
+The RAI-010 task decision is separate and may be `APPROVED` when the audit is complete and evidence-backed even if the product verdict is `NOT_READY_FOR_PILOT`.
 
-## Repository Evidence
+## Release-Readiness Definition
 
-- `.github/workflows/ci.yml` runs `python -m pytest` for backend and `pnpm run test` plus `pnpm run build` for frontend.
-- `frontend/package.json` has Vitest scripts but no Playwright/Cypress/E2E script.
-- `rg` found no frontend E2E/spec files for Playwright or Cypress.
-- `backend/app/main.py` mounts `auth`, `public`, and `admin` routers under `settings.api_prefix`.
-- `backend/app/api/auth.py` provides `/auth/login` and `/auth/me`.
-- `backend/app/api/public.py` provides public restaurant details, reservation/contact creation, order creation, and order tracking.
-- `backend/app/api/admin.py` provides owner dashboard, restaurant overview, reservations, and orders.
-- Backend tests directly cover many route functions and services, but current evidence does not show one smoke test that proves the customer-to-owner demo path works through mounted routers.
+RestaurantAI is ready for a controlled first pilot only when:
 
-## Affected Users
+- core public customer flows work: restaurant site, menu, reservation/contact request, pickup order, and order tracking;
+- core owner flows work: login, dashboard, restaurant ownership boundaries, menu management, reservations, orders, notification health, and supported restaurant settings;
+- backend and frontend validation pass;
+- migrations can initialize a clean database through Alembic without hidden production startup schema mutation;
+- no unresolved critical security, tenant-isolation, data-loss, production-storage, validation, or auth blocker remains;
+- remaining external dependencies or limitations are blocked, documented, and acceptable for a controlled pilot;
+- legal/operator placeholders and production caveats are clearly identified as conditions rather than hidden guarantees.
 
-- Ayoub during first restaurant demos.
-- Restaurant owners evaluating whether incoming orders and reservation requests appear in the dashboard after customers submit them.
-- Public customers using the restaurant site to reserve, order, and track orders.
+## Systems And Flows To Inspect
 
-## Business Value
+- frontend architecture, public routes, admin routes, theme/demo data, loading/error states, mobile navigation, accessibility basics;
+- backend architecture, models, schemas, API routers, services, tenant model, auth, CSRF, rate limiting, storage, notifications, migrations, startup behavior;
+- CI workflow, Docker Compose, Dockerfiles, environment documentation, production readiness docs, legal placeholders, demo/mock-data fallbacks;
+- customer flows: website, menu, reservation, contact, pickup order, tracking, success/error feedback;
+- owner flows: login, dashboard, restaurant visibility, menu management, reservations, orders, customer requests, notification health, restaurant information updates.
 
-This reduces demo-break risk in the exact path a restaurant owner is likely to judge: public site loads, customer asks for a table, customer places an order, order tracking works, and the owner can log in and see the work in admin. It improves confidence without adding new product scope or changing user-facing behavior.
+## Required Commands
 
-## Exact Scope
-
-Add backend route-level smoke tests using existing dependencies:
-
-- Mount the real `auth`, `public`, and `admin` routers on a test FastAPI app under `settings.api_prefix`.
-- Use an in-memory SQLite database with realistic owner, restaurant, category, menu item, and theme data.
-- Log in through `/api/auth/login`.
-- Fetch `/api/auth/me` using the returned bearer token.
-- Fetch `/api/restaurants/{slug}` and assert published restaurant/menu data is available.
-- Create a reservation through `/api/restaurants/{slug}/reservations`.
-- Create a pickup order through `/api/restaurants/{slug}/orders`.
-- Track that order through `/api/restaurants/{slug}/orders/{public_id}`.
-- Fetch `/api/admin/dashboard`, `/api/admin/restaurants-overview`, `/api/admin/restaurants/{id}/orders`, and `/api/admin/restaurants/{id}/reservations` with owner auth and assert the public submissions are visible.
-- Mock notification sending/geocoding only where needed so smoke coverage does not depend on external services.
-- Keep this as test coverage only unless a real bug is discovered during implementation.
-
-Likely files:
-
-- `backend/tests/test_demo_smoke.py`
-- `ai-cto/IMPLEMENTATION_REPORT.md`
-- `ai-cto/RUN_STATE.json`
-
-## Acceptance Criteria
-
-- A backend smoke test proves the first-demo happy path across auth, public, and admin routers.
-- The test uses mounted API routes and HTTP requests, not direct calls to route functions.
-- The test proves owner dashboard counts or lists reflect the reservation and order created through public routes.
-- The test proves public order tracking can retrieve the newly created order by public ID.
-- The test avoids external network/email/geocoding dependencies.
-- No frontend UI, backend route path, auth API contract, public payload shape, database schema, migration, pricing, legal, domain/DNS, deployment, production secret, or customer communication change occurs.
-
-## Tests Required
-
-Run focused backend smoke validation:
+Repository/base:
 
 ```powershell
-cd backend
-python -m pytest tests/test_demo_smoke.py -q
+git fetch origin --prune
+git status --short --branch
+git rev-parse HEAD
+git rev-parse origin/autonomous-integration
+python -m json.tool ai-cto/RUN_STATE.json
 ```
 
-Run full backend validation:
+Backend:
 
 ```powershell
 cd backend
 python -m pytest
+python -m pytest tests/test_alembic_migrations.py -q
+python -m pytest tests/test_auth_cookies.py tests/test_security_hardening.py tests/test_csrf_protection.py -q
+python -m pytest tests/test_tenant_safety.py -q
+python -m pytest tests/test_storage.py tests/test_config_validation.py -q
+python -m pytest tests/test_admin_console.py tests/test_demo_smoke.py -q
 ```
 
-Frontend validation is optional because this task should not touch frontend runtime code. If frontend files change, run:
+Frontend:
 
 ```powershell
 cd frontend
 pnpm.cmd test
+pnpm.cmd exec tsc --noEmit
+pnpm.cmd lint
 pnpm.cmd build
 ```
 
-Run whitespace/JSON checks:
+Docker/local configuration:
 
 ```powershell
-git diff --check
-python -m json.tool ai-cto/RUN_STATE.json
+docker --version
+docker compose version
+docker compose config
 ```
+
+If Docker is unavailable or unsafe to start, record it as unverified. Do not fabricate success.
+
+## Required Evidence
+
+Create `ai-cto/RELEASE_READINESS_AUDIT.md` with:
+
+1. Executive summary.
+2. Final readiness verdict.
+3. Validated system state.
+4. Test and build evidence.
+5. Core-flow matrix.
+6. Security findings.
+7. Data and migration findings.
+8. Infrastructure findings.
+9. UX, mobile and accessibility findings.
+10. Pilot-operation findings.
+11. Blockers.
+12. Conditions.
+13. Non-blocking improvements.
+14. Recommended next tasks.
+15. Exact commands and evidence.
+
+Every finding must include:
+
+- ID;
+- title;
+- severity;
+- repository evidence;
+- affected user;
+- business impact;
+- recommended resolution;
+- whether it blocks a pilot;
+- whether founder approval is required.
+
+## Severity Definitions
+
+- `CRITICAL`: unacceptable security, data-loss, destructive database, or cross-tenant risk.
+- `HIGH`: core flow is broken or unsafe for a pilot.
+- `MEDIUM`: important limitation with a documented workaround.
+- `LOW`: polish, maintainability, accessibility, observability, or future scaling issue.
+
+## Pilot-Readiness Decision Rules
+
+Return `NOT_READY_FOR_PILOT` when any of these remain:
+
+- cross-tenant access risk;
+- destructive or uncontrolled production database behavior;
+- broken owner login;
+- broken public reservation or ordering flow;
+- production files can silently disappear;
+- migrations cannot initialize a clean database;
+- full backend or frontend validation fails;
+- production build fails;
+- secrets or security settings are unsafe by default;
+- critical customer data lacks validation;
+- legal or operator blockers make a real pilot unsafe.
+
+Return `READY_FOR_PILOT_WITH_CONDITIONS` only when:
+
+- no critical blocker exists;
+- core flows work;
+- tests and build pass;
+- remaining high-risk external dependencies are explicitly blocked or documented;
+- the pilot can operate under clear limitations;
+- rollback and support steps exist.
+
+Return `READY_FOR_PILOT` only when no critical or high blocker remains.
+
+## Allowed Small Fixes
+
+The audit may implement fixes only when all conditions are true:
+
+- the issue is clearly evidenced;
+- severity is critical or high;
+- the fix is small and isolated;
+- no founder approval is needed;
+- no destructive migration is involved;
+- no external paid infrastructure is required;
+- tests can verify the correction.
+
+Record the finding before any fix. Large findings must become backlog tasks.
 
 ## Prohibited Unrelated Changes
 
-- Do not add Playwright, Cypress, browser E2E tooling, or new dependencies in this task.
-- Do not change runtime product behavior unless the smoke test exposes a real broken flow, and then keep the fix minimal.
-- Do not redesign frontend/admin UI.
-- Do not change route paths, request payload shapes, or response contracts.
-- Do not change database schema or add migrations.
-- Do not weaken authentication, authorization, tenant isolation, CSRF protection, security headers, rate limits, production config blockers, or tests.
 - Do not merge into `main` or `ai-production-saas-upgrade`.
-- Do not deploy, force-push, change pricing, legal documents, domains, DNS, production secrets, or contact customers.
-
-## Risks
-
-- A smoke test that duplicates existing unit assertions too closely would provide low value; it must prove the cross-router workflow.
-- Route-level smoke coverage is not a substitute for future browser E2E coverage of the Next.js UI.
-- If the test requires too much fixture setup, it could become brittle; keep fixture data realistic but small.
-- If a real bug is discovered, scope must remain focused on preserving the first-demo path.
+- Do not deploy production.
+- Do not force-push.
+- Do not delete approved branches.
+- Do not expose or change production secrets.
+- Do not change pricing, billing, domains, DNS, or legal text.
+- Do not contact customers.
+- Do not perform destructive database operations.
+- Do not add broad E2E/browser/deployment infrastructure just to satisfy the audit.
+- Do not weaken authentication, authorization, tenant isolation, validation, rate limits, CSRF protection, config blockers, tests, or production safeguards.
 
 ## Completion Evidence
 
 Codex must provide:
 
+- base verification evidence;
 - files changed;
-- exact smoke path covered;
-- tests added/updated;
-- focused backend smoke test result;
-- full backend test result;
-- frontend test/build result if frontend files changed;
-- whitespace and JSON validation results;
-- implementation commit hash;
+- audit methodology;
+- exact commands and results;
+- final product readiness verdict;
+- blocker/condition/improvement counts;
+- small fixes implemented, if any, with tests;
+- validation evidence;
+- implementation/audit commit hash;
 - CTO review decision;
-- confirmation that the approved task branch was pushed and integrated into `autonomous-integration`;
-- confirmation that no merge to `main` or `ai-production-saas-upgrade`, deployment, force-push, destructive operation, or founder-only action occurred.
+- task branch push and `autonomous-integration` integration evidence;
+- confirmation that no founder-only action occurred.
