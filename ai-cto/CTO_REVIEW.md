@@ -1,52 +1,44 @@
 # CTO Review
 
-Task: RAI-002 - Support HttpOnly cookie admin sessions in the frontend
-Branch: autonomous/rai-002-cookie-admin-sessions
-Implementation commit reviewed: 54fbcaa
+Task: RAI-003 - Close admin tenant-isolation coverage gaps for media and document mutations
+Branch: autonomous/rai-003-tenant-media-isolation
+Implementation commit reviewed: 9a468a8
 Review date: 2026-07-26
 
 Decision: `APPROVED`
 
 ## Review Evidence
 
-- Inspected the committed diff against `origin/autonomous/rai-001-wise-ayo-reservations`.
-- Product code changes are limited to shared frontend auth helpers, API helper behavior, admin login persistence, and `AdminShell` session gating.
-- Environment and documentation updates are limited to the new frontend cookie-auth flag and its pairing with backend `AUTH_COOKIE_ENABLED`.
-- Confirmed no backend auth route, backend dependency, password, role, database, tenant-authorization, pricing, legal, deployment, DNS, or secret behavior changed.
-- Confirmed `adminRequest` preserves bearer `Authorization` when a token exists and omits the header when token is empty.
-- Confirmed all requests now include `credentials: "include"` so same-origin HttpOnly admin cookies can be sent.
-- Confirmed cookie-auth mode removes stale `restaurant_ai_token` instead of storing the compatible login response token.
-- Confirmed `AdminShell` no longer blocks cookie-only sessions before `/auth/me` can validate them.
-- Searched admin frontend code for additional `if (!token)` gates and found no remaining direct token-empty redirect outside `AdminShell`.
+- Inspected the committed diff against `origin/autonomous/rai-002-cookie-admin-sessions`.
+- Confirmed product code was not changed; this task only updates backend tenant-safety tests and CTO state/report files.
+- Confirmed the new tests pass explicit owner users into direct route-function calls, so they do not accidentally bypass the tenant check being tested.
+- Confirmed forbidden image upload, loading-video upload/delete, and document upload/listing paths assert downstream services are not called after route-level authorization fails.
+- Confirmed nested image deletion is tested through an owner-owned restaurant route with another tenant's image ID, proving service-level nested resource checks preserve the other tenant's image and featured field.
+- Confirmed valid owner image upload still reaches the image service with the owner restaurant ID and upload metadata.
+- Confirmed no frontend, auth, CORS, CSRF, storage provider, database schema, migration, public ordering/reservation, pricing, legal, deployment, DNS, or secrets changed.
 
 ## Validation Reviewed
 
-- Focused frontend auth test evidence:
-  - `pnpm.cmd exec vitest run lib/auth.test.ts lib/api.test.ts components/admin/AdminShell.test.tsx app/admin/login/page.test.tsx`
-  - Passed: 4 test files, 14 tests.
-- Full frontend test evidence:
-  - `pnpm.cmd test`
-  - Passed: 26 test files, 153 tests.
-- Backend test evidence:
+- Focused backend tenant/media/document test evidence:
+  - `python -m pytest tests/test_tenant_safety.py tests/test_admin_images.py tests/test_admin_loading_video.py tests/test_admin_documents.py`
+  - Passed: 79 tests.
+- Full backend test evidence:
   - `python -m pytest`
-  - Passed: 163 tests.
-- Production build evidence:
-  - `pnpm.cmd build`
-  - Passed: Next.js production build completed successfully.
+  - Passed: 167 tests.
 - Whitespace evidence:
   - `git diff --check`
-  - Passed. Only Windows line-ending normalization warning for `.env.example`.
+  - Passed.
+- Frontend validation was not required because no frontend files changed.
 
 ## Risk Review
 
-- Security posture improves because cookie-auth deployments can avoid browser-readable stored bearer tokens.
-- Bearer compatibility is preserved for local development and existing deployments.
-- Tenant isolation risk is neutral because tenant checks and backend authorization are unchanged.
-- CSRF risk remains a known future consideration for cookie-auth deployments, mitigated partly by SameSite cookie configuration and same-origin `/api` use, but not fully solved by this task.
-- Deployment risk is acceptable because Docker and docs now expose the required frontend build-time flag.
+- Security posture improves through stronger regression evidence for tenant-owned media and document paths.
+- Runtime regression risk is very low because no backend product code changed.
+- Tenant-isolation risk is reduced for media/document operations and unchanged elsewhere.
+- The manual audit matrix is useful but not a generated route-coverage mechanism; future route additions still need discipline.
 
 ## Follow-Up Notes
 
-- The next highest active backlog area is tenant-isolation audit coverage across admin mutation endpoints.
-- Future auth work should consider CSRF-specific protection, refresh/session lifecycle, password reset, MFA, and audit logs.
+- The broad tenant-isolation backlog item is now covered enough for this milestone's evidence threshold, but future features must continue adding route-specific tenant tests.
+- CSRF-specific hardening for cookie-auth admin mutations remains a separate active backlog item.
 - No founder-only action was performed: no merge to `main`, no deployment, no pricing/legal/domain/customer action.

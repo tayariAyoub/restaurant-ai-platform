@@ -4,45 +4,45 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 
 ## Top Ten Active
 
-1. Audit and close tenant-isolation gaps across every admin mutation endpoint.
-   - Evidence: many admin endpoints exist for restaurants, categories, menu items, images, loading videos, documents, FAQs, reservations, orders, drivers, and delivery; tenant access is service-level and already tested in parts.
-   - Value: protects multi-tenant data and owner trust.
-
-2. Convert production database startup to explicit Alembic-only operation.
+1. Convert production database startup to explicit Alembic-only operation.
    - Evidence: Alembic migrations exist; non-production still has startup schema mutation compatibility; docs say production must run Alembic explicitly.
    - Value: protects production data integrity.
 
-3. Add a production-suitable upload storage path or hard production blocker for local-only uploads.
+2. Add a production-suitable upload storage path or hard production blocker for local-only uploads.
    - Evidence: `STORAGE_PROVIDER` currently supports only `local`; images, documents, and videos are product features.
    - Value: prevents data loss in hosted deployments.
 
-4. Add owner-visible notification status and fallback guidance for orders and reservations.
+3. Add owner-visible notification status and fallback guidance for orders and reservations.
    - Evidence: email notification service logs missing SMTP or send failure but admin UI does not surface notification health.
    - Value: reduces missed order/reservation risk.
 
-5. Strengthen reservation/contact data model and validation.
+4. Strengthen reservation/contact data model and validation.
    - Evidence: `ContactRequest.requested_at` is a string; public reservation payload stores date/time in a loose field.
    - Value: improves data integrity and owner workflow reliability.
 
-6. Add end-to-end smoke coverage for public order, reservation, login, and owner dashboard happy paths.
+5. Add end-to-end smoke coverage for public order, reservation, login, and owner dashboard happy paths.
    - Evidence: backend and frontend unit/component tests exist; no browser E2E suite is present in package scripts.
    - Value: catches integration failures before demos.
 
-7. Add CSRF-specific hardening for cookie-auth admin mutations.
+6. Add CSRF-specific hardening for cookie-auth admin mutations.
    - Evidence: RAI-002 makes HttpOnly cookie admin sessions usable from the frontend; backend relies on SameSite/CORS but has no explicit CSRF token or origin-check test suite for admin mutations.
    - Value: completes the security story for cookie-auth deployments.
 
-8. Improve admin dashboard actionability for first restaurant pilots.
+7. Improve admin dashboard actionability for first restaurant pilots.
    - Evidence: admin pages and analytics overview exist; README demo flow depends on owner workflow confidence.
    - Value: helps owners understand what to do next.
 
-9. Define production legal/operator content handoff and configuration boundaries.
+8. Define production legal/operator content handoff and configuration boundaries.
    - Evidence: German Impressum/Datenschutz placeholder pages exist and docs warn legal content must be adapted.
    - Value: avoids presenting placeholder legal content as launch-ready.
 
-10. Add a stricter production Content Security Policy.
-    - Evidence: `docs/PRODUCTION_READINESS.md` says strict Content Security Policy is not implemented yet.
-    - Value: improves browser-side production security before public pilots.
+9. Add a stricter production Content Security Policy.
+   - Evidence: `docs/PRODUCTION_READINESS.md` says strict Content Security Policy is not implemented yet.
+   - Value: improves browser-side production security before public pilots.
+
+10. Add backup/restore documentation and automated restore verification.
+    - Evidence: production readiness docs mention deployment gaps, but backup/restore drills are not implemented or tested.
+    - Value: improves recoverability for real operators.
 
 ## Completed
 
@@ -52,11 +52,13 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 - RAI-002: Support HttpOnly cookie admin sessions in the frontend.
   - Completed on branch `autonomous/rai-002-cookie-admin-sessions`.
   - Evidence: `NEXT_PUBLIC_AUTH_COOKIE_ENABLED` controls frontend cookie-session behavior; tests cover login storage, admin shell gating, logout, and `adminRequest` credentials/header behavior.
+- RAI-003: Close admin tenant-isolation coverage gaps for media and document mutations.
+  - Completed on branch `autonomous/rai-003-tenant-media-isolation`.
+  - Evidence: `test_tenant_safety.py` now covers image upload, nested image delete, loading-video upload/delete, and document upload/listing tenant boundaries.
 
 ## Later
 
 - Improve mobile accessibility checks for public routes and admin workflows.
-- Add backup/restore documentation and automated restore verification.
 - Expand AI setup quality scoring and unanswered-question workflows.
 - Improve SEO for multiple restaurant slugs and theme variants.
 - Review whether legacy routes such as `/restaurant`, `/contact`, and `/chat` should remain public long term.

@@ -10,7 +10,11 @@ Close admin tenant-isolation coverage gaps for media and document mutations.
 
 ## State
 
-`READY_FOR_REVIEW`
+`APPROVED`
+
+Implementation commit: `9a468a8` - `Add tenant isolation tests for media routes`.
+
+CTO decision: `APPROVED`.
 
 ## Problem
 

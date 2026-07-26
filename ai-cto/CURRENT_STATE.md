@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-002-cookie-admin-sessions`.
+Branch inspected: `autonomous/rai-003-tenant-media-isolation`.
 
-Latest implementation commit inspected: `54fbcaa` - `Support frontend cookie admin sessions`.
+Latest implementation commit inspected: `9a468a8` - `Add tenant isolation tests for media routes`.
 
 ## Repository Evidence
 
@@ -39,6 +39,7 @@ Latest implementation commit inspected: `54fbcaa` - `Support frontend cookie adm
 - Backend service settings reject disabled public orders/reservations according to restaurant configuration.
 - Admin API exposes restaurant, menu, image, loading video, document, FAQ, AI test, conversation, reservation, order, driver, and delivery endpoints.
 - Tenant access is enforced through `get_restaurant_for_user` and role checks in backend services.
+- RAI-003 adds consolidated tenant-safety evidence for media and document admin edges: image upload, nested image delete, loading video upload/delete, and document upload/listing.
 - Email notifications for public orders and reservation/contact requests exist in `backend/app/services/notifications.py`.
 - Upload storage is currently local-only through `StorageService` and `STORAGE_PROVIDER=local`.
 
@@ -46,10 +47,11 @@ Latest implementation commit inspected: `54fbcaa` - `Support frontend cookie adm
 
 - Backend has tests covering tenant safety, security hardening, auth cookies, rate limits, storage, migrations, admin console, admin restaurants, images, documents, loading video, reliability, and knowledge flows.
 - Frontend has tests covering public restaurant pages, login, cookie-aware auth helpers, admin API request headers/credentials, AdminShell cookie gating, RestaurantSite, Wise & Ayo reservations, ChatWidget, admin components, visual builder, menu builder, theme engine, and schema/theme utilities.
-- Latest validation during RAI-002:
-  - focused auth tests: 4 test files, 14 tests passed.
+- Latest validation during RAI-003:
+  - focused tenant/media/document backend tests: 79 tests passed.
+  - `python -m pytest`: 167 backend tests passed.
+- Current frontend baseline from RAI-002, with no frontend changes in RAI-003:
   - `pnpm.cmd test`: 26 test files, 153 tests passed.
-  - `python -m pytest`: 163 backend tests passed.
   - `pnpm.cmd build`: Next.js production build passed.
 
 ## Production Readiness Evidence

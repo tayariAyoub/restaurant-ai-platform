@@ -49,3 +49,20 @@ Consequences:
 - Admin requests include browser credentials and omit an empty bearer header when no token exists.
 - Docker and docs now pair backend `AUTH_COOKIE_ENABLED` with frontend `NEXT_PUBLIC_AUTH_COOKIE_ENABLED`.
 - Explicit CSRF-token/origin-check hardening remains a future security backlog item for cookie-auth admin mutations.
+
+## 2026-07-26 - Add Tenant-Isolation Evidence For Media Routes
+
+Decision: Approve RAI-003 on `autonomous/rai-003-tenant-media-isolation`.
+
+Reasoning:
+
+- Tenant isolation is a first-sale security requirement for a multi-tenant restaurant platform.
+- Existing tests already covered many admin routes, but media/document mutation edges needed stronger consolidated evidence.
+- The safest useful change was to add route-level and nested-resource regression tests without changing product code when no leak was found.
+
+Consequences:
+
+- `backend/tests/test_tenant_safety.py` now covers image upload, nested image delete, loading video upload/delete, and document upload/list tenant boundaries.
+- Forbidden route-level paths assert downstream media/document services are not called.
+- No runtime behavior changed because existing route and service checks passed the new tests.
+- Future admin mutation endpoints must continue adding tenant-specific allowed and forbidden tests.
