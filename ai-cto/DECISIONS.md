@@ -255,3 +255,25 @@ Consequences:
 - Production remains blocked from automatic startup schema mutation and stamping by existing config validation and `should_run_legacy_startup_migrations`.
 - The product remains `NOT_READY_FOR_PILOT` because durable production upload storage and real operator/legal readiness remain unresolved.
 - The next highest safe blocker is durable upload storage or a founder-approved formal scope-out before hosted pilot use.
+
+## 2026-07-26 - Add S3-Compatible Upload Storage Provider
+
+Decision: Approve RAI-013 on `autonomous/rai-013-s3-upload-storage`.
+
+Reasoning:
+
+- Production rejected local upload storage correctly, but no durable provider existed.
+- Restaurant images, loading videos, and AI knowledge documents are product data and must survive container replacement, redeployments, and multi-instance hosting.
+- The safest useful implementation is provider-level S3-compatible storage because existing upload consumers already call `get_storage_service()`.
+- The implementation preserves local demo storage, keeps production rejecting `local`, accepts `s3` only with required settings, and requires `S3_PUBLIC_BASE_URL` in production for browser-usable asset URLs.
+- Tests use a fake S3 client and do not contact paid or external infrastructure.
+
+Consequences:
+
+- `STORAGE_PROVIDER=s3` is now a supported backend storage mode.
+- `boto3==1.43.56` is pinned in backend requirements and the backend Docker image builds with it.
+- S3 object keys are scoped by upload prefix, restaurant ID, optional folder, and safe filename.
+- S3 deletes are limited to URLs generated under the configured public base URL and key prefix.
+- Real production readiness still requires founder/operator bucket setup, CORS, credentials/runtime identity, public base/CDN, backups, lifecycle rules, and live upload verification.
+- The product remains `NOT_READY_FOR_PILOT`.
+- The next safe autonomous coding blocker is browser E2E smoke coverage for critical public and admin UI paths.

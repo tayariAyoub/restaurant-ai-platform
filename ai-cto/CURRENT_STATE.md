@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-012-docker-demo-startup-smoke`.
+Branch inspected: `autonomous/rai-013-s3-upload-storage`.
 
-Latest implementation commit inspected: `0ca4149` - `Verify Docker demo startup`.
+Latest implementation commit inspected: `62a730a` - `Add S3 upload storage provider`.
 
 Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
@@ -52,7 +52,8 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - RAI-007 hardens `ContactCreate` validation by trimming/bounding public reservation/contact fields, rejecting clearly past machine-readable requested times, and preserving natural-language requested times for compatibility.
 - RAI-007 restricts reservation status updates to `new`, `confirmed`, `declined`, and `completed`, with service-level validation and lowercase normalization.
 - `ContactOut` is separate from `ContactCreate` so historical reservation records can still serialize even when their requested time is in the past.
-- Upload storage is currently local-only through `StorageService` and `STORAGE_PROVIDER=local`.
+- Upload storage now supports local filesystem storage for development/demo and S3-compatible object storage through `STORAGE_PROVIDER=s3`.
+- RAI-013 adds S3 config validation, S3-backed save/delete behavior, mocked storage tests, and documentation for bucket/public-base setup.
 - RAI-009 adds backend route-level smoke coverage for the first-demo path from owner login to public reservation/order submission, order tracking, and owner dashboard visibility.
 
 ## Testing And Quality Evidence
@@ -80,12 +81,12 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
   - throwaway smoke containers, network, and volumes were removed, while default local volumes stayed untouched.
 - The explicit local/demo startup schema bridge now stamps the Alembic head after schema preparation succeeds so local Docker readiness reports the real migration baseline.
 - Strict Content Security Policy is explicitly not implemented yet.
-- Storage provider support is local-only and production correctly rejects it.
+- Production still rejects `STORAGE_PROVIDER=local`; configured `STORAGE_PROVIDER=s3` is now allowed when required S3 settings are present.
 
 ## Known Current Risks From Evidence
 
 - Legal pages are placeholders and must be operator-reviewed before any public real-restaurant launch.
-- Production upload storage is blocked while only local storage exists; a durable provider is still required before real hosted upload use.
+- Durable upload storage code exists, but a real production bucket/CDN/public-base configuration, credentials/runtime identity, CORS, backups, lifecycle rules, and live upload verification are still operator responsibilities before real hosted upload use.
 - Lint now passes, but warnings remain for image optimization, unused variables, set-state-in-effect, and exhaustive dependencies.
 - Cookie-auth admin mutations now have backend Origin/Referer enforcement, but this is not a full synchronizer-token CSRF system and deployments must preserve those headers.
 - Bearer/localStorage admin auth remains available by default for local development and compatibility.

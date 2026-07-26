@@ -6,13 +6,14 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
 ## Top Ten Active
 
-1. Implement durable S3-compatible upload storage or formally scope uploads out of the first pilot.
-   - Evidence: `backend/app/services/storage.py` supports only local storage and production config rejects `STORAGE_PROVIDER=local`.
-   - Value: prevents production image/video/document loss.
-
-2. Define production legal/operator content handoff and approval tracking.
+1. Define production legal/operator content handoff and approval tracking.
    - Evidence: German Impressum/Datenschutz pages are placeholders and explicitly require operator/legal adaptation before public launch.
    - Value: avoids presenting placeholder legal content as launch-ready.
+
+2. Configure and live-verify a real production S3-compatible upload environment.
+   - Evidence: RAI-013 added S3-compatible storage code and mocked tests, but no real bucket, CORS policy, credentials/runtime identity, CDN/public base, backups, lifecycle policy, or live upload verification exists in repository evidence.
+   - Value: proves real restaurant media survives production hosting and is browser-accessible.
+   - Status: requires founder/operator infrastructure and credentials before autonomous verification can run.
 
 3. Add browser E2E smoke coverage for critical public and admin UI paths.
    - Evidence: RAI-009 added backend route-level smoke coverage; RAI-010 confirmed no Playwright/Cypress/browser E2E script exists.
@@ -84,6 +85,9 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - RAI-012: Verify the documented Docker demo startup path.
   - Completed on branch `autonomous/rai-012-docker-demo-startup-smoke`.
   - Evidence: isolated Compose project `restaurantai-rai012-smoke` built and started backend, frontend, and database; `/health/ready` returned `ok` at Alembic revision `20260629_0002`; Bella Napoli public API/page and demo admin login worked; throwaway volumes were removed while default volumes remained untouched.
+- RAI-013: Add S3-compatible durable upload storage behind production-safe configuration.
+  - Completed on branch `autonomous/rai-013-s3-upload-storage`.
+  - Evidence: `STORAGE_PROVIDER=s3` now writes validated uploads to S3-compatible object storage with scoped keys and public URLs; production still rejects local storage; S3 config validation and mocked provider tests pass; backend Docker image builds with `boto3==1.43.56`.
 
 ## Later
 

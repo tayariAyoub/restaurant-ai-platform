@@ -10,7 +10,7 @@ Add S3-compatible durable upload storage behind production-safe configuration.
 
 ## State
 
-`READY_FOR_REVIEW`
+`APPROVED`
 
 ## Problem
 
