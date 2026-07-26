@@ -99,14 +99,14 @@ docker compose config
 
 Result: passed; configuration renders with safe fallback demo values and frontend CSP source variables.
 
-Final checks to run before commit:
+Final checks:
 
 ```powershell
 git diff --check
 python -m json.tool ai-cto\RUN_STATE.json
 ```
 
-Expected result: must pass before RAI-018 is committed.
+Result: passed before the RAI-018 audit commit.
 
 ## 5. Core Flow Matrix
 

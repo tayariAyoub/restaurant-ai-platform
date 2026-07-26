@@ -122,7 +122,7 @@ git diff --check
 python -m json.tool ai-cto\RUN_STATE.json
 ```
 
-Result: pending final pre-commit check.
+Result: passed before the RAI-018 audit commit.
 
 ## Readiness Verdicts
 
