@@ -56,14 +56,14 @@ Extra deployment-specific trusted origins can be configured with:
 - `CSP_STYLE_SRC`
 - `CSP_CONNECT_SRC`
 
-Configured sources are split on commas or whitespace, normalized to explicit origins, de-duplicated, and rejected if they contain `*`, `unsafe-eval`, or configured inline allowances.
+Configured sources are split on commas or whitespace, normalized to explicit HTTPS origins, de-duplicated, and rejected if they contain `*`, `unsafe-eval`, configured inline allowances, invalid origins, or non-HTTPS origins.
 
 ## Tests Added Or Updated
 
 - `frontend/lib/csp.test.ts`
   - verifies core directives;
   - verifies configured external origins are normalized and de-duplicated;
-  - verifies wildcard and `unsafe-eval` configured sources are rejected;
+  - verifies wildcard, HTTP, and `unsafe-eval` configured sources are rejected;
   - verifies CSP is production-only;
   - verifies HTTPS site URLs add `upgrade-insecure-requests`.
 - `frontend/e2e/security-csp.spec.ts`

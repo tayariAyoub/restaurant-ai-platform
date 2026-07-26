@@ -109,12 +109,12 @@ function normalizeCspSource(value: string) {
 
   try {
     const parsed = new URL(source);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-      throw new Error("Only HTTP(S) CSP origins are supported.");
+    if (parsed.protocol !== "https:") {
+      throw new Error("Only HTTPS CSP origins are supported.");
     }
     return parsed.origin;
   } catch (error) {
-    if (error instanceof Error && error.message === "Only HTTP(S) CSP origins are supported.") {
+    if (error instanceof Error && error.message === "Only HTTPS CSP origins are supported.") {
       throw error;
     }
     throw new Error(`Invalid CSP source origin: ${source}`);

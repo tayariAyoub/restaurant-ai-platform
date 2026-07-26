@@ -42,6 +42,7 @@ describe("content security policy", () => {
     expect(() => parseCspSourceList("https://*.example.com")).toThrow("wildcards");
     expect(() => parseCspSourceList("*")).toThrow("wildcards");
     expect(() => parseCspSourceList("'unsafe-eval'")).toThrow("unsafe-eval");
+    expect(() => parseCspSourceList("http://cdn.example.com")).toThrow("HTTPS");
   });
 
   it("applies CSP only for production frontend builds", () => {

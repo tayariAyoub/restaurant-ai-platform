@@ -199,8 +199,8 @@ Create `.env` from `.env.example`. Never commit `.env`.
 | `NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS` | Shows demo credential helper buttons on the admin login page when `true`; keep unset or `false` in production |
 | `NEXT_PUBLIC_AUTH_COOKIE_ENABLED` | Set to `true` when backend `AUTH_COOKIE_ENABLED=true` so the admin frontend uses HttpOnly cookie sessions instead of localStorage bearer tokens |
 | `BACKEND_INTERNAL_URL` | Backend URL used by the Next.js proxy |
-| `CSP_IMAGE_SRC` / `CSP_MEDIA_SRC` | Optional extra trusted image/media origins for the frontend production Content Security Policy, for example a public S3/CDN origin |
-| `CSP_FONT_SRC` / `CSP_STYLE_SRC` / `CSP_CONNECT_SRC` | Optional extra trusted font, style, or browser API origins for the frontend production Content Security Policy |
+| `CSP_IMAGE_SRC` / `CSP_MEDIA_SRC` | Optional extra trusted HTTPS image/media origins for the frontend production Content Security Policy, for example a public S3/CDN origin |
+| `CSP_FONT_SRC` / `CSP_STYLE_SRC` / `CSP_CONNECT_SRC` | Optional extra trusted HTTPS font, style, or browser API origins for the frontend production Content Security Policy |
 | `STORAGE_PROVIDER` | Upload storage backend: `local` for development/demo, `s3` for durable S3-compatible object storage. Production rejects `local` |
 | `S3_BUCKET` | Bucket name required when `STORAGE_PROVIDER=s3` |
 | `S3_REGION` | S3 region required when `STORAGE_PROVIDER=s3` |
