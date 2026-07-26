@@ -1,5 +1,5 @@
 {
-  "state": "APPROVED",
+    "state": "READY_FOR_ENGINEERING",
   "allowed_states": [
     "NEEDS_CTO_PLAN",
     "READY_FOR_ENGINEERING",
@@ -10,13 +10,13 @@
     "BLOCKED"
   ],
   "cycle": {
-    "number": 16,
-    "attempt": 1,
-    "max_attempts": 3,
-    "base_branch": "autonomous-integration",
-    "integration_branch": "autonomous-integration",
-    "current_task": "RAI-016",
-    "task_branch": "autonomous/rai-016-pgvector-migration-drift"
+        "number": 17,
+        "attempt": 1,
+        "max_attempts": 3,
+        "base_branch": "autonomous-integration",
+        "integration_branch": "autonomous-integration",
+        "current_task": "RAI-017",
+        "task_branch": "autonomous/rai-017-production-csp"
   },
   "roles": {
     "founder": "Ayoub",
@@ -39,7 +39,7 @@
   },
   "last_repository_inspection": {
     "date": "2026-07-26",
-    "branch": "autonomous/rai-016-pgvector-migration-drift",
-    "commit": "3973f55"
+        "branch": "autonomous/rai-017-production-csp",
+        "commit": "ea9eaa6"
   }
 }

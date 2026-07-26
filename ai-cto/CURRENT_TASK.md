@@ -2,84 +2,101 @@
 
 ## Task ID
 
-`RAI-016`
+`RAI-017`
 
 ## Title
 
-Add dialect-aware Alembic drift verification for pgvector.
+Add a production Content Security Policy for the Next.js frontend.
 
 ## State
 
-`APPROVED`
+`READY_FOR_ENGINEERING`
 
 ## Problem
 
-RAI-010 found that a temporary SQLite `alembic check` reported a type mismatch for `knowledge_chunks.embedding`: the SQLite migration intentionally creates JSON, while the SQLAlchemy model declares `Vector(1536)` for PostgreSQL pgvector retrieval. This makes migration drift checks noisy and harder to trust.
+RestaurantAI has backend security headers, but the public/admin Next.js frontend does not currently set a production Content Security Policy. RAI-010 records this as a remaining production browser-hardening gap before broader public launch.
 
-The product should keep Alembic type comparison meaningful without treating the known non-PostgreSQL pgvector representation as real drift.
+The policy must improve browser-side protection without breaking the built Next.js app, hiding violations, or pretending that unsafe inline allowances are fully strict when the current static/frontend architecture still needs them.
 
 ## Repository Evidence
 
-- `backend/alembic/env.py` configures Alembic with `compare_type=True`.
-- `backend/alembic/versions/20260627_0001_initial_schema.py` creates `knowledge_chunks.embedding` as `Vector(1536)` only on PostgreSQL and `sa.JSON()` otherwise.
-- `backend/app/models.py` declares `KnowledgeChunk.embedding` as `Vector(1536)`.
-- `backend/tests/test_alembic_migrations.py` currently checks single head and SQLite upgrade, but does not run `alembic check`.
-- `ai-cto/RELEASE_READINESS_AUDIT.md` records the false-positive SQLite drift report for `knowledge_chunks.embedding`.
-- `ai-cto/BACKLOG.md` lists PostgreSQL-aware migration drift verification as the highest safe blocker after founder-only legal/S3 work.
+- `ai-cto/RELEASE_READINESS_AUDIT.md` records `RAI010-MEDIUM-005 - Strict browser Content Security Policy is not implemented`.
+- `docs/PRODUCTION_READINESS.md` says no strict CSP is added yet while backend security headers are documented.
+- `backend/app/core/security_headers.py` adds API security headers and production HSTS, but does not protect frontend document responses.
+- `frontend/next.config.ts` currently configures standalone output and `/api` plus `/uploads` rewrites, but no `headers()` CSP.
+- `frontend/package.json` uses Next.js `16.2.9`, React `19.2.7`, ESLint, Vitest, TypeScript, and Playwright.
+- `frontend/e2e` already runs against a production standalone Next.js server through `pnpm e2e`.
+- Frontend source uses same-origin browser API calls through `/api`, same-origin `/uploads` rewrites, demo Unsplash images, Google Fonts in `WiseAyoTheme.tsx`, data-URI CSS background images, and inline JSON-LD scripts in `RestaurantSite.tsx` and `WiseAyoTheme.tsx`.
+- Official Next.js CSP guidance documents nonce-based CSP as the strictest App Router path, but that approach makes pages dynamic and requires request-specific nonce plumbing. The current product needs a narrow production hardening task, not a rendering architecture migration.
 
 ## Affected Users
 
-- Engineers and operators validating migrations before a demo or pilot.
-- Ayoub when judging whether the project has real production-readiness gates.
-- Future restaurant owners indirectly, because trustworthy migrations reduce data-loss and deployment risk.
+- Public restaurant visitors, because CSP reduces the blast radius of injected scripts, clickjacking, and unexpected resource loading.
+- Restaurant owners using the admin dashboard, because admin pages also need browser-side hardening.
+- Ayoub and future operators, because production-readiness claims should include a real frontend security header verified by browser smoke tests.
 
 ## Business Value
 
-A reliable drift check prevents accidental schema/model divergence while avoiding false alarms from the intentional SQLite fallback for pgvector. This improves data integrity confidence without requiring paid infrastructure.
+A tested production CSP improves trust before demos move toward public restaurant traffic. It also creates a documented place to review future external script, image, font, storage, analytics, map, or CDN origins instead of silently allowing everything.
 
 ## Exact Scope
 
 Allowed:
 
-- Add a narrow Alembic type-comparison callable in `backend/alembic/env.py`.
-- Suppress only the intentional non-PostgreSQL `knowledge_chunks.embedding` `Vector(1536)` comparison noise.
-- Keep Alembic type comparison enabled for all other columns and dialects.
-- Add or update backend migration tests so SQLite upgrade followed by Alembic drift check passes.
-- Update migration documentation only if needed to explain the local drift-check behavior.
+- Add a production CSP to the Next.js frontend through maintainable configuration.
+- Keep the policy compatible with the existing standalone Next.js build, public restaurant pages, admin login/dashboard smoke paths, demo images, same-origin API rewrites, and uploads.
+- Add a small reusable CSP builder if it makes the policy testable.
+- Add unit tests for CSP construction and source parsing.
+- Add or update Playwright smoke coverage proving the header exists and critical pages work without CSP console violations.
+- Add minimal documentation/env examples for configurable external image/media/font/connect sources if the repository needs them for real uploads or hosted assets.
+- Update CI only if the existing e2e/lint/test/build flow does not exercise the repaired CSP gate.
 
 Not allowed:
 
-- Do not disable `compare_type` globally.
-- Do not suppress all pgvector checks.
-- Do not suppress all SQLite type checks.
-- Do not edit models to match SQLite.
-- Do not create an Alembic revision unless actual schema drift is discovered and proven.
-- Do not run destructive database operations.
-- Do not require paid PostgreSQL infrastructure.
-- Do not touch frontend code.
-- Do not change auth, tenant isolation, public APIs, pricing, legal text, deployment, production secrets, or protected branches.
-- Do not merge into `main` or `ai-production-saas-upgrade`.
-- Do not deploy.
+- Do not remove or weaken existing frontend validation.
+- Do not add `*` wildcard source allowances.
+- Do not add production `unsafe-eval`.
+- Do not silently allow every inline script/eval.
+- Do not use report-only mode as the final gate for this task.
+- Do not add blanket ignores, broad source exclusions, or mass suppressions.
+- Do not migrate the app to nonce-based dynamic rendering unless repository evidence proves the static/header approach cannot work.
+- Do not redesign frontend/admin pages.
+- Do not touch backend behavior, auth contracts, tenant isolation, database schema, migrations, pricing, legal text, secrets, production deployment, `main`, or `ai-production-saas-upgrade`.
 
 ## Acceptance Criteria
 
-1. Alembic type comparison remains enabled.
-2. The custom comparator returns normal/default behavior for PostgreSQL and for all non-embedding columns.
-3. The custom comparator suppresses only the known non-PostgreSQL `knowledge_chunks.embedding` pgvector fallback mismatch.
-4. `tests/test_alembic_migrations.py` includes a drift-check test that runs `command.check` after upgrading a temporary SQLite database to head.
-5. The migration drift test passes without generating a new migration.
-6. No model, migration revision, or database schema behavior changes.
-7. Documentation states how local SQLite drift checks handle the pgvector fallback.
-8. Full backend validation passes.
+1. Production frontend document responses include a `Content-Security-Policy` header.
+2. Development remains usable without requiring Fast Refresh/Turbopack CSP exceptions in normal local development.
+3. The production CSP includes at minimum:
+   - `default-src 'self'`;
+   - `base-uri 'self'`;
+   - `object-src 'none'`;
+   - `frame-ancestors 'none'`;
+   - `form-action 'self'`;
+   - `script-src` without `*` and without production `unsafe-eval`;
+   - `style-src` without `*`;
+   - `connect-src` without `*`;
+   - `img-src` supporting current same-origin uploads, data/blob image use, and explicitly configured/known image hosts;
+   - `font-src` supporting current font loading;
+   - `media-src` supporting current same-origin uploads and explicitly configured/known media hosts.
+4. Any use of production `unsafe-inline` is documented and justified by current Next.js/static inline script or style evidence, not hidden.
+5. External sources are explicit and configuration-driven where real deployment may need additional trusted hosts.
+6. Playwright verifies the CSP header on public and admin frontend pages and fails on CSP browser console violations during covered smoke flows.
+7. Existing frontend lint, tests, TypeScript check, production build, and browser smoke pass.
+8. Backend tests are not required unless backend or shared operational files change.
+9. `git diff --check` and `RUN_STATE.json` JSON validation pass.
 
 ## Tests Required
 
-Backend:
+Frontend:
 
 ```powershell
-cd backend
-python -m pytest tests/test_alembic_migrations.py
-python -m pytest
+cd frontend
+pnpm.cmd lint
+pnpm.cmd test
+pnpm.cmd exec tsc --noEmit
+pnpm.cmd build
+pnpm.cmd e2e
 ```
 
 Final checks:
@@ -89,20 +106,29 @@ git diff --check
 python -m json.tool ai-cto/RUN_STATE.json
 ```
 
-Frontend validation is not required unless frontend files change.
+Backend:
+
+```powershell
+cd backend
+python -m pytest
+```
+
+Run backend tests only if backend or shared operational files are changed.
 
 ## Risks
 
-- Over-suppressing type comparison would hide real migration drift.
-- The comparator must be narrow enough that PostgreSQL pgvector drift remains visible in real PostgreSQL environments.
-- SQLite can still differ from PostgreSQL in other ways; this task only addresses the known pgvector false positive.
+- Too strict a policy can break Next.js hydration, inline JSON-LD, Tailwind/style output, Google Fonts, demo images, uploads, or Playwright smoke paths.
+- Too loose a policy can create false confidence by allowing all scripts, all connections, or production eval.
+- Adding nonce-based CSP now could force dynamic rendering and create broad performance/architecture changes outside the safe task scope.
+- S3/CDN origins are operator-specific; this task can add configuration hooks but cannot verify real infrastructure without founder/operator credentials.
 
 ## Completion Evidence
 
 Codex must write `ai-cto/IMPLEMENTATION_REPORT.md` with:
 
 - files changed;
-- exact comparator behavior;
-- migration test added or updated;
-- validation commands and results;
-- confirmation that no schema, model, migration revision, destructive database operation, frontend code, protected branch merge, or deployment occurred.
+- exact CSP directives and external source behavior;
+- explanation of any `unsafe-inline` allowance;
+- tests added or updated;
+- validation commands, versions/counts/warnings, and results;
+- confirmation that no backend behavior, auth, tenant isolation, schema, migration, legal text, secret, deployment, or protected branch was changed.
