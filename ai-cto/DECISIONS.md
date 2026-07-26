@@ -66,3 +66,20 @@ Consequences:
 - Forbidden route-level paths assert downstream media/document services are not called.
 - No runtime behavior changed because existing route and service checks passed the new tests.
 - Future admin mutation endpoints must continue adding tenant-specific allowed and forbidden tests.
+
+## 2026-07-26 - Make Startup Schema Mutation Explicit Local Opt-In
+
+Decision: Approve RAI-004 on `autonomous/rai-004-alembic-startup-safety`.
+
+Reasoning:
+
+- Production schema changes must be Alembic-managed and intentional, not a side effect of application boot.
+- The old startup compatibility path is still useful for local demos, but it should require explicit `AUTO_MIGRATE_ON_STARTUP=true`.
+- Direct startup tests are valuable because helper-level tests alone do not prove `prepare_database_for_startup()` avoids schema mutation in disabled or production-like modes.
+
+Consequences:
+
+- `AUTO_MIGRATE_ON_STARTUP` now defaults to disabled when unset.
+- Production remains blocked from legacy startup schema mutation even if the flag is true.
+- Docker Compose fallbacks no longer enable demo seeding or legacy startup mutation when no `.env` exists; `.env.example` remains the intentional local demo opt-in path.
+- Alembic remains the production migration path; backup/restore drills and production migration runbook practice remain future work.

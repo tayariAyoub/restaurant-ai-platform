@@ -10,7 +10,11 @@ Make startup database mutation explicitly local-only and directly tested.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`APPROVED`
+
+Implementation commit: `359ad76` - `Make startup database mutation opt-in`.
+
+CTO decision: `APPROVED`.
 
 ## Problem
 

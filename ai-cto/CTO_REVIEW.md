@@ -1,44 +1,49 @@
 # CTO Review
 
-Task: RAI-003 - Close admin tenant-isolation coverage gaps for media and document mutations
-Branch: autonomous/rai-003-tenant-media-isolation
-Implementation commit reviewed: 9a468a8
+Task: RAI-004 - Make startup database mutation explicitly local-only and directly tested
+Branch: autonomous/rai-004-alembic-startup-safety
+Implementation commit reviewed: 359ad76
 Review date: 2026-07-26
 
 Decision: `APPROVED`
 
 ## Review Evidence
 
-- Inspected the committed diff against `origin/autonomous/rai-002-cookie-admin-sessions`.
-- Confirmed product code was not changed; this task only updates backend tenant-safety tests and CTO state/report files.
-- Confirmed the new tests pass explicit owner users into direct route-function calls, so they do not accidentally bypass the tenant check being tested.
-- Confirmed forbidden image upload, loading-video upload/delete, and document upload/listing paths assert downstream services are not called after route-level authorization fails.
-- Confirmed nested image deletion is tested through an owner-owned restaurant route with another tenant's image ID, proving service-level nested resource checks preserve the other tenant's image and featured field.
-- Confirmed valid owner image upload still reaches the image service with the owner restaurant ID and upload metadata.
-- Confirmed no frontend, auth, CORS, CSRF, storage provider, database schema, migration, public ordering/reservation, pricing, legal, deployment, DNS, or secrets changed.
+- Inspected the committed diff against `fe3229a`.
+- Confirmed `Settings.auto_migrate_on_startup` now defaults to `False`.
+- Confirmed `should_run_legacy_startup_migrations()` returns true only for non-production environments with explicit truthy `AUTO_MIGRATE_ON_STARTUP`.
+- Confirmed production still returns false even when the flag is true, and configuration validation still rejects `AUTO_MIGRATE_ON_STARTUP=true` in production.
+- Confirmed `prepare_database_for_startup()` product code remains simple and unchanged; the safety behavior is driven by the config helper.
+- Confirmed new startup tests mock `engine`, `Base.metadata.create_all()`, and `upgrade_existing_database()` so no real schema mutation occurs in tests.
+- Confirmed disabled and production-like startup paths assert PostgreSQL extension setup, metadata creation, and legacy bridge execution do not happen.
+- Confirmed explicit local opt-in still runs metadata creation and the legacy bridge.
+- Confirmed Docker fallbacks now keep demo seeding and startup schema mutation disabled when no `.env` is present; `.env.example` remains the intentional local demo opt-in path.
+- Confirmed no frontend, admin UI, public website, auth, order/reservation, notification, pricing, legal, domain, DNS, secret, schema, Alembic revision, production migration, or deployment change occurred.
 
 ## Validation Reviewed
 
-- Focused backend tenant/media/document test evidence:
-  - `python -m pytest tests/test_tenant_safety.py tests/test_admin_images.py tests/test_admin_loading_video.py tests/test_admin_documents.py`
-  - Passed: 79 tests.
-- Full backend test evidence:
+- Focused backend startup/config/migration evidence:
+  - `python -m pytest tests/test_config_validation.py tests/test_reliability.py tests/test_alembic_migrations.py`
+  - Passed: 36 tests.
+- Full backend evidence:
   - `python -m pytest`
-  - Passed: 167 tests.
+  - Passed: 172 tests.
 - Whitespace evidence:
-  - `git diff --check`
+  - `git diff --check fe3229a..HEAD`
   - Passed.
+- `RUN_STATE.json` parsed successfully.
 - Frontend validation was not required because no frontend files changed.
 
 ## Risk Review
 
-- Security posture improves through stronger regression evidence for tenant-owned media and document paths.
-- Runtime regression risk is very low because no backend product code changed.
-- Tenant-isolation risk is reduced for media/document operations and unchanged elsewhere.
-- The manual audit matrix is useful but not a generated route-coverage mechanism; future route additions still need discipline.
+- Production data-integrity risk is reduced because startup schema mutation is now default-off and production-forbidden.
+- Local demo behavior remains available through `.env.example`, but developers who skip `.env` must run Alembic or opt in explicitly.
+- Docker no-`.env` behavior is safer but less magical; this is acceptable for production readiness.
+- No migration files were changed, so schema regression risk is low.
+- Remaining migration-readiness risks are operational: backup/restore drills and practiced migration runbooks are still future work.
 
 ## Follow-Up Notes
 
-- The broad tenant-isolation backlog item is now covered enough for this milestone's evidence threshold, but future features must continue adding route-specific tenant tests.
-- CSRF-specific hardening for cookie-auth admin mutations remains a separate active backlog item.
-- No founder-only action was performed: no merge to `main`, no deployment, no pricing/legal/domain/customer action.
+- The production database startup backlog item is complete for this milestone.
+- Upload storage durability is now the highest active production-readiness gap.
+- No founder-only action was performed: no merge to `main`, no deployment, no pricing/legal/domain/customer action, no production migration, and no destructive database operation.

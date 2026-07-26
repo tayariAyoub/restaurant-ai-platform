@@ -1,5 +1,5 @@
 {
-  "state": "READY_FOR_REVIEW",
+  "state": "APPROVED",
   "allowed_states": [
     "NEEDS_CTO_PLAN",
     "READY_FOR_ENGINEERING",
@@ -38,6 +38,6 @@
   "last_repository_inspection": {
     "date": "2026-07-26",
     "branch": "autonomous/rai-004-alembic-startup-safety",
-    "commit": "fe3229a"
+    "commit": "359ad76"
   }
 }

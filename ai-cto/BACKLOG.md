@@ -4,45 +4,45 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 
 ## Top Ten Active
 
-1. Convert production database startup to explicit Alembic-only operation.
-   - Evidence: Alembic migrations exist; non-production still has startup schema mutation compatibility; docs say production must run Alembic explicitly.
-   - Value: protects production data integrity.
-
-2. Add a production-suitable upload storage path or hard production blocker for local-only uploads.
+1. Add a production-suitable upload storage path or hard production blocker for local-only uploads.
    - Evidence: `STORAGE_PROVIDER` currently supports only `local`; images, documents, and videos are product features.
    - Value: prevents data loss in hosted deployments.
 
-3. Add owner-visible notification status and fallback guidance for orders and reservations.
+2. Add owner-visible notification status and fallback guidance for orders and reservations.
    - Evidence: email notification service logs missing SMTP or send failure but admin UI does not surface notification health.
    - Value: reduces missed order/reservation risk.
 
-4. Strengthen reservation/contact data model and validation.
+3. Strengthen reservation/contact data model and validation.
    - Evidence: `ContactRequest.requested_at` is a string; public reservation payload stores date/time in a loose field.
    - Value: improves data integrity and owner workflow reliability.
 
-5. Add end-to-end smoke coverage for public order, reservation, login, and owner dashboard happy paths.
+4. Add end-to-end smoke coverage for public order, reservation, login, and owner dashboard happy paths.
    - Evidence: backend and frontend unit/component tests exist; no browser E2E suite is present in package scripts.
    - Value: catches integration failures before demos.
 
-6. Add CSRF-specific hardening for cookie-auth admin mutations.
+5. Add CSRF-specific hardening for cookie-auth admin mutations.
    - Evidence: RAI-002 makes HttpOnly cookie admin sessions usable from the frontend; backend relies on SameSite/CORS but has no explicit CSRF token or origin-check test suite for admin mutations.
    - Value: completes the security story for cookie-auth deployments.
 
-7. Improve admin dashboard actionability for first restaurant pilots.
+6. Improve admin dashboard actionability for first restaurant pilots.
    - Evidence: admin pages and analytics overview exist; README demo flow depends on owner workflow confidence.
    - Value: helps owners understand what to do next.
 
-8. Define production legal/operator content handoff and configuration boundaries.
+7. Define production legal/operator content handoff and configuration boundaries.
    - Evidence: German Impressum/Datenschutz placeholder pages exist and docs warn legal content must be adapted.
    - Value: avoids presenting placeholder legal content as launch-ready.
 
-9. Add a stricter production Content Security Policy.
+8. Add a stricter production Content Security Policy.
    - Evidence: `docs/PRODUCTION_READINESS.md` says strict Content Security Policy is not implemented yet.
    - Value: improves browser-side production security before public pilots.
 
-10. Add backup/restore documentation and automated restore verification.
+9. Add backup/restore documentation and automated restore verification.
     - Evidence: production readiness docs mention deployment gaps, but backup/restore drills are not implemented or tested.
     - Value: improves recoverability for real operators.
+
+10. Improve mobile accessibility checks for public routes and admin workflows.
+    - Evidence: responsive/component tests exist, but no dedicated accessibility workflow is documented in package scripts.
+    - Value: reduces customer conversion and owner-dashboard usability risk on phones.
 
 ## Completed
 
@@ -55,10 +55,12 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 - RAI-003: Close admin tenant-isolation coverage gaps for media and document mutations.
   - Completed on branch `autonomous/rai-003-tenant-media-isolation`.
   - Evidence: `test_tenant_safety.py` now covers image upload, nested image delete, loading-video upload/delete, and document upload/listing tenant boundaries.
+- RAI-004: Make startup database mutation explicitly local-only and directly tested.
+  - Completed on branch `autonomous/rai-004-alembic-startup-safety`.
+  - Evidence: `AUTO_MIGRATE_ON_STARTUP` now defaults to disabled when unset; backend tests prove production and disabled startup paths do not call schema creation or the legacy bridge.
 
 ## Later
 
-- Improve mobile accessibility checks for public routes and admin workflows.
 - Expand AI setup quality scoring and unanswered-question workflows.
 - Improve SEO for multiple restaurant slugs and theme variants.
 - Review whether legacy routes such as `/restaurant`, `/contact`, and `/chat` should remain public long term.
