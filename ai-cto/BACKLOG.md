@@ -4,41 +4,41 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 
 ## Top Ten Active
 
-1. Add end-to-end smoke coverage for public order, reservation, login, and owner dashboard happy paths.
-   - Evidence: backend and frontend unit/component tests exist; no browser E2E suite is present in package scripts.
-   - Value: catches integration failures before demos.
-
-2. Improve admin dashboard actionability for first restaurant pilots.
+1. Improve admin dashboard actionability for first restaurant pilots.
    - Evidence: admin pages and analytics overview exist; README demo flow depends on owner workflow confidence.
    - Value: helps owners understand what to do next.
 
-3. Define production legal/operator content handoff and configuration boundaries.
+2. Define production legal/operator content handoff and configuration boundaries.
    - Evidence: German Impressum/Datenschutz placeholder pages exist and docs warn legal content must be adapted.
    - Value: avoids presenting placeholder legal content as launch-ready.
 
-4. Add a stricter production Content Security Policy.
+3. Add a stricter production Content Security Policy.
    - Evidence: `docs/PRODUCTION_READINESS.md` says strict Content Security Policy is not implemented yet.
    - Value: improves browser-side production security before public pilots.
 
-5. Add backup/restore documentation and automated restore verification.
+4. Add backup/restore documentation and automated restore verification.
     - Evidence: production readiness docs mention deployment gaps, but backup/restore drills are not implemented or tested.
     - Value: improves recoverability for real operators.
 
-6. Improve mobile accessibility checks for public routes and admin workflows.
+5. Improve mobile accessibility checks for public routes and admin workflows.
     - Evidence: responsive/component tests exist, but no dedicated accessibility workflow is documented in package scripts.
     - Value: reduces customer conversion and owner-dashboard usability risk on phones.
 
-7. Implement durable S3-compatible upload storage.
+6. Implement durable S3-compatible upload storage.
     - Evidence: RAI-005 blocks production with `STORAGE_PROVIDER=local`; no durable upload provider exists yet.
     - Value: enables safe production use of images, videos, and AI knowledge documents.
 
-8. Add notification delivery audit trail or test-email action.
+7. Add notification delivery audit trail or test-email action.
     - Evidence: RAI-006 shows notification config health, but there is no owner-visible delivery history or test-send action.
     - Value: helps operators verify alerts before opening to real customers.
 
-9. Review legacy public routes and demo fallback exposure.
+8. Review legacy public routes and demo fallback exposure.
     - Evidence: legacy public routes such as `/contact`, `/menu`, `/restaurant`, and `/chat` are still referenced in the repository alongside slug-based restaurant routes.
     - Value: reduces confusing demo surface area before real restaurant outreach.
+
+9. Add browser E2E smoke coverage for critical public and admin UI paths.
+    - Evidence: RAI-009 adds backend route-level smoke coverage, but no Playwright/Cypress/browser E2E suite is present in package scripts.
+    - Value: catches UI integration failures that backend route tests cannot see.
 
 10. Improve SEO for multiple restaurant slugs and theme variants.
     - Evidence: slug-based public routes and sitemap generation exist, but SEO maturity beyond current route metadata remains a later backlog item.
@@ -70,6 +70,9 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 - RAI-008: Add CSRF origin protection for cookie-auth admin mutations.
   - Completed on branch `autonomous/rai-008-cookie-admin-csrf`.
   - Evidence: unsafe cookie-auth admin mutations now require a trusted frontend `Origin` or fallback `Referer`, while safe methods, bearer calls, and public routes remain unblocked with tests.
+- RAI-009: Add critical backend smoke coverage for first-demo customer and owner flows.
+  - Completed on branch `autonomous/rai-009-demo-smoke-coverage`.
+  - Evidence: `test_demo_smoke.py` now walks owner login, `/auth/me`, public restaurant details, public reservation creation, public pickup order creation, public order tracking, and owner dashboard/orders/reservations visibility through mounted API routers.
 
 ## Later
 

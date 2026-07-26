@@ -1,50 +1,46 @@
 # CTO Review
 
-Task: RAI-008 - Add CSRF origin protection for cookie-auth admin mutations
-Branch: autonomous/rai-008-cookie-admin-csrf
-Implementation commit reviewed: 83ea294
+Task: RAI-009 - Add critical backend smoke coverage for first-demo customer and owner flows
+Branch: autonomous/rai-009-demo-smoke-coverage
+Implementation commit reviewed: 9e0fd82
 Review date: 2026-07-26
 
 Decision: `APPROVED`
 
 ## Review Evidence
 
-- Inspected the committed diff against `a0dd74d` on `autonomous-integration`.
-- Confirmed the changed files are limited to the CTO report/state, a backend CSRF middleware module, backend app middleware registration, and focused backend tests.
-- Confirmed the middleware applies only when `AUTH_COOKIE_ENABLED=true`.
-- Confirmed unsafe methods are limited to `POST`, `PUT`, `PATCH`, and `DELETE`.
-- Confirmed the path check is limited to `settings.api_prefix` plus `/admin`, so public customer routes are not covered by this middleware.
-- Confirmed the middleware enforces only when the configured auth cookie is present and no bearer `Authorization` header is provided.
-- Confirmed trusted `Origin` is accepted.
-- Confirmed trusted `Referer` is accepted only when `Origin` is absent.
-- Confirmed missing, `null`, malformed, and untrusted origins/referers are rejected with `403`.
-- Confirmed safe admin reads, public/customer mutations, bearer-only calls, bearer-with-cookie calls, and disabled cookie-auth mode are not newly blocked.
-- Confirmed no frontend, auth payload, database schema, migration, tenant isolation, public route, pricing, legal, domain/DNS, deployment, secret, or customer communication change occurred.
+- Inspected the committed diff against `69efbba` on `autonomous-integration`.
+- Confirmed changed files are limited to the CTO implementation report/state and a new backend smoke test file.
+- Confirmed no runtime product code changed.
+- Confirmed no frontend UI, backend route path, auth contract, public payload shape, schema, migration, deployment, pricing, legal, domain/DNS, secret, or customer communication change occurred.
+- Confirmed the smoke test mounts the real `auth`, `public`, and `admin` routers under `/api`.
+- Confirmed the smoke test uses HTTP requests through `TestClient`, not direct route-function calls.
+- Confirmed the flow logs in an owner, verifies `/api/auth/me`, fetches public restaurant data, creates a public reservation, creates a public pickup order, tracks the order by public ID, and checks admin dashboard/overview/orders/reservations visibility.
+- Confirmed notification calls are mocked so the test does not require SMTP or external services.
+- Confirmed the test is correctly framed as route-level smoke coverage, not browser E2E coverage.
 
 ## Validation Reviewed
 
-- Focused backend evidence:
-  - `python -m pytest tests/test_csrf_protection.py tests/test_security_hardening.py tests/test_auth_cookies.py -q`
-  - Passed: 21 tests.
-- Full backend evidence:
+- Focused backend smoke test:
+  - `python -m pytest tests/test_demo_smoke.py -q`
+  - Passed: 1 test.
+- Full backend suite:
   - `python -m pytest`
-  - Passed: 198 tests.
+  - Passed: 199 tests.
 - Frontend validation:
   - Not required; no frontend files changed.
 - Whitespace evidence:
-  - `git diff --check a0dd74d..HEAD`
+  - `git diff --check`
   - Passed.
-- `RUN_STATE.json` parsed successfully before approval update.
+- `RUN_STATE.json` parsed successfully before review.
 
 ## Risk Review
 
-- The implementation closes a practical cookie-auth CSRF gap without disrupting bearer clients or public customer flows.
-- Runtime risk is low because the guard requires all of: cookie auth enabled, unsafe method, admin path, auth cookie present, and no bearer authorization.
-- Deployments must preserve `Origin` or `Referer` headers for cookie-auth admin mutations.
-- This is not a full CSRF token system; a future token-based design could be considered if origin/referer enforcement proves insufficient.
+- This materially reduces first-demo breakage risk for the customer-to-owner backend path.
+- The test does not prove browser rendering or JavaScript form behavior; future browser E2E remains a separate backlog item.
+- Runtime regression risk is very low because the implementation is test-only.
 
 ## Follow-Up Notes
 
-- RAI-008 is complete for the current hardening milestone.
-- A future task can document proxy/header expectations in production deployment docs.
+- Keep browser E2E as a future task, preferably after deciding the project-wide E2E framework and CI cost.
 - No founder-only action was performed: no merge to `main`, no merge to `ai-production-saas-upgrade`, no deployment, no pricing/legal/domain/customer action, no production migration, no destructive database operation, and no force-push.

@@ -175,3 +175,20 @@ Consequences:
 - Safe admin reads, public customer routes, bearer-token requests, and disabled cookie-auth mode remain unblocked by this middleware.
 - This is an origin/referer guard, not a full CSRF token system.
 - Deployments must preserve `Origin` or `Referer` headers for cookie-auth admin mutations.
+
+## 2026-07-26 - Add First-Demo Backend Smoke Coverage
+
+Decision: Approve RAI-009 on `autonomous/rai-009-demo-smoke-coverage`.
+
+Reasoning:
+
+- RestaurantAI needs confidence that the first-demo path works across customer and owner APIs, not only in isolated unit tests.
+- The repository does not currently include Playwright, Cypress, or a browser E2E script, so route-level FastAPI smoke coverage is the safest immediate hardening slice.
+- The test should prove real mounted routers work together without changing runtime behavior or adding dependencies.
+
+Consequences:
+
+- `backend/tests/test_demo_smoke.py` now covers owner login, `/auth/me`, public restaurant details, public reservation creation, public pickup order creation, public order tracking, owner dashboard stats, owner restaurant overview, owner orders, and owner reservations.
+- Notifications are mocked in the smoke test so CI does not depend on SMTP.
+- This is backend route-level smoke coverage, not browser E2E coverage.
+- Future browser E2E remains a separate backlog task.

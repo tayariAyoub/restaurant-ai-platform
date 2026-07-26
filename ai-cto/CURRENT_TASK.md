@@ -10,7 +10,11 @@ Add critical backend smoke coverage for first-demo customer and owner flows.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`APPROVED`
+
+Implementation commit: `9e0fd82` - `Add demo flow smoke coverage`.
+
+CTO decision: `APPROVED`.
 
 ## Problem
 

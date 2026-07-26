@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-008-cookie-admin-csrf`.
+Branch inspected: `autonomous/rai-009-demo-smoke-coverage`.
 
-Latest implementation commit inspected: `83ea294` - `Add cookie admin CSRF protection`.
+Latest implementation commit inspected: `9e0fd82` - `Add demo flow smoke coverage`.
 
 ## Repository Evidence
 
@@ -51,6 +51,7 @@ Latest implementation commit inspected: `83ea294` - `Add cookie admin CSRF prote
 - RAI-007 restricts reservation status updates to `new`, `confirmed`, `declined`, and `completed`, with service-level validation and lowercase normalization.
 - `ContactOut` is separate from `ContactCreate` so historical reservation records can still serialize even when their requested time is in the past.
 - Upload storage is currently local-only through `StorageService` and `STORAGE_PROVIDER=local`.
+- RAI-009 adds backend route-level smoke coverage for the first-demo path from owner login to public reservation/order submission, order tracking, and owner dashboard visibility.
 
 ## Testing Evidence
 
@@ -60,6 +61,10 @@ Latest implementation commit inspected: `83ea294` - `Add cookie admin CSRF prote
   - focused CSRF/security/auth backend tests: 21 tests passed.
   - `python -m pytest`: 198 backend tests passed.
   - frontend validation was not required because RAI-008 changed no frontend files.
+- Latest validation during RAI-009:
+  - focused backend smoke test: 1 test passed.
+  - `python -m pytest`: 199 backend tests passed.
+  - frontend validation was not required because RAI-009 changed no frontend files.
 
 ## Production Readiness Evidence
 
@@ -77,5 +82,6 @@ Latest implementation commit inspected: `83ea294` - `Add cookie admin CSRF prote
 - Notification configuration health is visible, but live SMTP deliverability, delivery audit history, and a test-email action are not implemented.
 - Database migration discipline is Alembic-based, but backup/restore drills and practiced production migration runbooks are still missing.
 - Legal pages are placeholders and must be operator-reviewed before public launch.
+- Browser E2E coverage is still not implemented; RAI-009 covers backend route-level smoke only.
 - Real production deployment details, backups, monitoring, and incident procedures are not yet implemented in code.
 - Reservation/contact data still stores `requested_at` as a loose string rather than normalized date/time fields; RAI-007 validates and bounds incoming data but does not replace the data model.
