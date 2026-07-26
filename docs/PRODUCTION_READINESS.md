@@ -84,7 +84,7 @@ The backend requires these values:
 | `SEED_DEMO_DATA` | Local only | Keep `true` only for local/private demos. Set `false` or leave unset in production. |
 | `FRONTEND_ORIGIN` | Yes | Preferred CORS origin, for example `https://your-domain.com`. Do not use `*` in production. |
 | `FRONTEND_URL` | Compatible fallback | Existing deployments can keep using this, but `FRONTEND_ORIGIN` is preferred for new production config. |
-| `STORAGE_PROVIDER` | Yes | Currently supports `local` only. |
+| `STORAGE_PROVIDER` | Yes | Currently supports `local` only, and production rejects local storage until durable upload storage is implemented. |
 | `AUTO_MIGRATE_ON_STARTUP` | Local only | Explicit local/demo compatibility bridge. Keep unset or `false` in production and run Alembic explicitly. |
 
 Frontend/public URL variables:
@@ -293,6 +293,10 @@ Check:
 ### Production startup fails on environment validation
 
 When `APP_ENV=production`, RestaurantAI rejects unsafe defaults such as demo JWT secrets, demo passwords, unsupported storage providers, or insecure cookie settings. Replace the values in the deployment environment, not in source code.
+
+### Production startup fails because `STORAGE_PROVIDER=local`
+
+This is intentional. Restaurant images, loading videos, and AI knowledge documents are product data. The current codebase only implements local filesystem upload storage, which is suitable for local demos but unsafe for production container replacement or multi-instance hosting. Implement and configure durable upload storage before running with `APP_ENV=production`.
 
 ### Backend tests fail on local Python
 

@@ -76,6 +76,27 @@ def test_unknown_storage_provider_is_rejected():
     assert "STORAGE_PROVIDER" in " ".join(report.errors)
 
 
+def test_local_storage_provider_is_allowed_outside_production():
+    report = collect_configuration_issues(make_config(app_env="development", storage_provider="local"))
+
+    assert not any("STORAGE_PROVIDER" in error for error in report.errors)
+
+
+def test_production_rejects_local_upload_storage():
+    report = collect_configuration_issues(
+        make_config(
+            app_env="production",
+            jwt_secret="production-secret-with-enough-length",
+            database_url="postgresql+psycopg://user:pass@db:5432/app",
+            frontend_origin="https://app.example.com",
+            frontend_url="https://app.example.com",
+            storage_provider="local",
+        )
+    )
+
+    assert "STORAGE_PROVIDER=local" in " ".join(report.errors)
+
+
 def test_invalid_log_level_is_rejected():
     report = collect_configuration_issues(make_config(log_level="VERBOSE"))
 

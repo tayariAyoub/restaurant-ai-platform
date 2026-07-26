@@ -231,6 +231,10 @@ def collect_configuration_issues(config: Any) -> ConfigurationReport:
     storage_provider = _clean(getattr(config, "storage_provider", "local")).lower()
     if storage_provider != "local":
         errors.append("STORAGE_PROVIDER currently supports only 'local'.")
+    elif _is_production(config):
+        errors.append(
+            "STORAGE_PROVIDER=local is not allowed in production. Configure durable production upload storage before launch."
+        )
 
     if _is_production(config) and getattr(config, "auto_migrate_on_startup", None) is True:
         errors.append("AUTO_MIGRATE_ON_STARTUP must be false in production. Run Alembic migrations explicitly.")

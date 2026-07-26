@@ -1,5 +1,5 @@
 {
-  "state": "READY_FOR_ENGINEERING",
+  "state": "READY_FOR_REVIEW",
   "allowed_states": [
     "NEEDS_CTO_PLAN",
     "READY_FOR_ENGINEERING",
@@ -16,7 +16,7 @@
     "base_branch": "autonomous-integration",
     "integration_branch": "autonomous-integration",
     "current_task": "RAI-005",
-    "task_branch": ""
+    "task_branch": "autonomous/rai-005-production-storage-blocker"
   },
   "roles": {
     "founder": "Ayoub",
@@ -39,7 +39,7 @@
   },
   "last_repository_inspection": {
     "date": "2026-07-26",
-    "branch": "autonomous-integration",
-    "commit": "141e1b6"
+    "branch": "autonomous/rai-005-production-storage-blocker",
+    "commit": "40b4c34"
   }
 }
