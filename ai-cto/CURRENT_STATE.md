@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-015-notification-test-email`.
+Branch inspected: `autonomous-integration`.
 
-Latest implementation commit inspected: `1804a2b` - `Add notification test email action`.
+Latest approved integration commit inspected: `894aeeb` - `Approve notification test email action`.
 
 Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
