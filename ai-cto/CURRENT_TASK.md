@@ -2,83 +2,76 @@
 
 ## Task ID
 
-`RAI-004`
+`RAI-005`
 
 ## Title
 
-Make startup database mutation explicitly local-only and directly tested.
+Block production startup when upload storage is local-only.
 
 ## State
 
-`APPROVED`
-
-Implementation commit: `359ad76` - `Make startup database mutation opt-in`.
-
-CTO decision: `APPROVED`.
+`READY_FOR_ENGINEERING`
 
 ## Problem
 
-RestaurantAI has Alembic migrations and production documentation says schema changes must be run explicitly, but the backend still has a legacy startup compatibility path that can call `Base.metadata.create_all()` and `upgrade_existing_database()`. The current production guard is mostly centralized in `should_run_legacy_startup_migrations()`, but startup behavior itself is not directly tested and non-production defaults still run the legacy bridge unless configured otherwise.
+RestaurantAI lets owners upload restaurant images, loading videos, and AI knowledge documents. The repository currently implements only local filesystem storage through `StorageService` and serves files from `/uploads`. That is acceptable for local demos, but unsafe for real hosted production unless the host has an intentional durable shared volume strategy. The current configuration validation rejects unsupported storage providers, but it does not reject `APP_ENV=production` with `STORAGE_PROVIDER=local`.
 
-For production readiness, database schema mutation must be intentional. The application should default toward Alembic-managed startup, while preserving an explicit local/demo escape hatch.
+Because no production-suitable object storage provider exists in the codebase yet, the safest production-readiness step is to hard-block production startup for local-only upload storage rather than silently allowing uploads that may be lost on redeploys, container replacement, or multi-instance hosting.
 
 ## Repository Evidence
 
-- `backend/app/main.py` calls `prepare_database_for_startup()` during FastAPI lifespan startup.
-- `prepare_database_for_startup()` can call `Base.metadata.create_all(bind=engine)` and `upgrade_existing_database()` when `should_run_legacy_startup_migrations(settings)` returns true.
-- `backend/app/core/config.py` currently returns false for production in `should_run_legacy_startup_migrations()` and rejects `AUTO_MIGRATE_ON_STARTUP=true` in production.
-- `backend/tests/test_config_validation.py` tests the helper behavior, but no test directly proves `prepare_database_for_startup()` avoids schema mutation when startup migration is disabled or production-like.
-- `.env.example`, `docker-compose.yml`, `README.md`, `docs/DATABASE_MIGRATIONS.md`, and `docs/PRODUCTION_READINESS.md` describe `AUTO_MIGRATE_ON_STARTUP` as a local/demo compatibility bridge.
-- `backend/tests/test_alembic_migrations.py` already proves Alembic can create the current schema on SQLite.
-- `backend/app/core/health.py` treats missing Alembic version state as an error when legacy startup migration mode is not active.
+- `backend/app/services/storage.py` implements `LocalStorageProvider` and `StorageService`.
+- `get_storage_service()` supports only `settings.storage_provider == "local"` and raises for any other provider.
+- `backend/app/main.py` mounts `/uploads` from `settings.upload_dir`.
+- Admin image, loading video, and document routes depend on this storage path.
+- `backend/tests/test_storage.py` covers local upload validation and safe filenames.
+- `backend/app/core/config.py` rejects unknown `STORAGE_PROVIDER` values but currently permits `local` in production.
+- `docs/PRODUCTION_READINESS.md` says `STORAGE_PROVIDER` currently supports only local.
+- `README.md` lists object storage as a remaining public-launch gap.
 
 ## Affected Users
 
-- Restaurant owners and Ayoub during pilots, because accidental production schema mutation risks downtime or data integrity issues.
-- Future operators, because startup behavior must be predictable before hosted deployments.
-- Developers, because local demo convenience should remain possible but explicit.
+- Restaurant owners whose uploaded photos, videos, and knowledge documents must not disappear after deployment operations.
+- Customers, because broken public images or missing AI knowledge damage trust.
+- Ayoub during pilots, because local-only production upload storage creates avoidable operational and reputational risk.
 
 ## Business Value
 
-This reduces production data-integrity risk and makes the platform more credible for first paid pilots. A sellable SaaS cannot silently mutate production schema on app boot.
+This prevents a real pilot from launching with fragile upload persistence. It is better to fail configuration loudly than to sell a system that can lose restaurant media and AI source documents.
 
 ## Exact Scope
 
-Implement a small, evidence-backed startup safety improvement:
+Implement a small hard production blocker:
 
-- Make legacy startup schema mutation opt-in outside production instead of defaulting on when unset.
-- Keep production hard-blocked from running legacy startup mutations even if `AUTO_MIGRATE_ON_STARTUP=true`.
-- Keep explicit local/demo compatibility available through `AUTO_MIGRATE_ON_STARTUP=true`.
-- Add direct backend tests for `prepare_database_for_startup()` proving:
-  - no schema create/legacy bridge is called when disabled;
-  - no schema create/legacy bridge is called in production even when the flag is true;
-  - local/demo explicit opt-in still calls the compatibility path;
-  - PostgreSQL vector extension creation is only attempted on the legacy opt-in path.
-- Update environment/docs text minimally so local developers know `AUTO_MIGRATE_ON_STARTUP=true` is optional local/demo behavior and production must run Alembic explicitly.
+- Add backend configuration validation that rejects `APP_ENV=production` with `STORAGE_PROVIDER=local`.
+- Keep `STORAGE_PROVIDER=local` allowed for development/test/local demo environments.
+- Keep unsupported providers rejected everywhere until a real provider is implemented.
+- Add or update backend tests proving:
+  - local storage is allowed outside production;
+  - production rejects local storage with a clear error;
+  - unsupported storage providers are still rejected.
+- Update docs/env text minimally so operators understand:
+  - local upload storage is local/demo only;
+  - production cannot safely use `STORAGE_PROVIDER=local`;
+  - a durable object storage/provider implementation is required before production upload use.
 
 Likely files:
 
 - `backend/app/core/config.py`
-- `backend/app/main.py` only if a small injection/testability change is necessary
 - `backend/tests/test_config_validation.py`
-- a backend startup/reliability test file if more appropriate
 - `.env.example`
-- `docker-compose.yml`
 - `README.md`
-- `docs/DATABASE_MIGRATIONS.md`
 - `docs/PRODUCTION_READINESS.md`
 - `ai-cto/IMPLEMENTATION_REPORT.md`
 - `ai-cto/RUN_STATE.json`
 
 ## Acceptance Criteria
 
-- Production mode never runs `Base.metadata.create_all()` or `upgrade_existing_database()` from application startup.
-- Unset `AUTO_MIGRATE_ON_STARTUP` does not run legacy schema mutation by default.
-- Local/demo users can still intentionally enable legacy startup mutation with `AUTO_MIGRATE_ON_STARTUP=true`.
-- Existing Alembic migration tests still pass.
-- Readiness behavior remains consistent: missing Alembic state is allowed only when legacy local mode is explicitly active.
-- No database schema or Alembic migration files are changed.
-- No frontend, admin UI, public website, auth, order/reservation, pricing, legal, deployment, DNS, secret, or customer-communication behavior changes.
+- `collect_configuration_issues()` returns an error for `APP_ENV=production` with `STORAGE_PROVIDER=local`.
+- The storage error message is clear enough to tell an operator that durable production storage is not implemented/configured.
+- Development/test configs with `STORAGE_PROVIDER=local` remain valid apart from unrelated warnings such as missing OpenAI keys.
+- Unknown storage providers remain rejected.
+- No upload route, frontend UI, database schema, Alembic migration, auth, ordering, reservation, notification, pricing, legal, domain, DNS, or deployment behavior is otherwise changed.
 
 ## Tests Required
 
@@ -86,7 +79,7 @@ Run focused backend tests:
 
 ```powershell
 cd backend
-python -m pytest tests/test_config_validation.py tests/test_reliability.py tests/test_alembic_migrations.py
+python -m pytest tests/test_config_validation.py tests/test_storage.py
 ```
 
 Run full backend tests:
@@ -106,28 +99,30 @@ pnpm.cmd build
 
 ## Prohibited Unrelated Changes
 
-- Do not create or modify Alembic migration revisions.
-- Do not execute production migrations or destructive database operations.
-- Do not touch frontend, admin dashboard, public website, ordering, reservations, notifications, payments, pricing, legal pages, domains, DNS, or customer communication.
-- Do not remove the local/demo compatibility path entirely.
-- Do not weaken readiness checks.
-- Do not remove or skip tests to get a pass.
-- Do not merge, deploy, force-push, or expose secrets.
+- Do not add a fake or placeholder object storage implementation.
+- Do not add new storage dependencies.
+- Do not change upload routes or payloads.
+- Do not remove local demo upload support.
+- Do not change database schema or migrations.
+- Do not touch frontend/admin UI, public website, auth, order/reservation behavior, notifications, pricing, legal pages, domains, DNS, secrets, or customer communication.
+- Do not merge into `main` or `ai-production-saas-upgrade`.
+- Do not deploy or force-push.
 
 ## Risks
 
-- Changing the default from legacy-on to legacy-off may require local developers to set `AUTO_MIGRATE_ON_STARTUP=true` or run Alembic explicitly.
-- Startup tests must mock the real database engine carefully to avoid accidental database work.
-- Documentation must be clear enough that local demos remain usable.
+- Production deployments using `APP_ENV=production` will fail until durable upload storage is implemented. This is intentional for safety.
+- Local developers who accidentally set `APP_ENV=production` will see a stricter validation error and must switch back to development or implement/configure production storage.
+- Documentation must be clear that this is a protective blocker, not a finished production storage solution.
 
 ## Completion Evidence
 
 Codex must provide:
 
 - files changed;
-- exact startup rules after the change;
+- exact storage validation rules after the change;
 - tests added/updated;
 - validation command results;
 - final git status;
 - implementation commit hash;
-- note that no merge, deployment, production migration, destructive database operation, or founder-only action occurred.
+- confirmation that the task branch was integrated into `autonomous-integration` only after CTO approval;
+- note that no merge to `main` or `ai-production-saas-upgrade`, deployment, force-push, destructive operation, or founder-only action occurred.
