@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous-integration`.
+Branch inspected: `autonomous/rai-015-notification-test-email`.
 
-Latest approved integration commit inspected: `56d20eb` - `Approve browser E2E smoke coverage`.
+Latest implementation commit inspected: `1804a2b` - `Add notification test email action`.
 
 Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
@@ -49,6 +49,7 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - RAI-005 blocks production configuration when upload storage remains local-only.
 - Email notifications for public orders and reservation/contact requests exist in `backend/app/services/notifications.py`.
 - `/admin/dashboard` includes non-secret notification health showing configured/missing email alert state.
+- RAI-015 adds a protected admin test-email action at `POST /admin/notifications/test-email`; configured operators can send a manual notification test from the dashboard, while missing SMTP config and send failures return safe non-secret statuses.
 - RAI-007 hardens `ContactCreate` validation by trimming/bounding public reservation/contact fields, rejecting clearly past machine-readable requested times, and preserving natural-language requested times for compatibility.
 - RAI-007 restricts reservation status updates to `new`, `confirmed`, `declined`, and `completed`, with service-level validation and lowercase normalization.
 - `ContactOut` is separate from `ContactCreate` so historical reservation records can still serialize even when their requested time is in the past.
@@ -94,7 +95,7 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - Lint now passes, but warnings remain for image optimization, unused variables, set-state-in-effect, and exhaustive dependencies.
 - Cookie-auth admin mutations now have backend Origin/Referer enforcement, but this is not a full synchronizer-token CSRF system and deployments must preserve those headers.
 - Bearer/localStorage admin auth remains available by default for local development and compatibility.
-- Notification configuration health is visible, but live SMTP deliverability, delivery audit history, and a test-email action are not implemented.
+- Notification configuration health and a dashboard test-email action are visible, but persisted delivery audit history is not implemented.
 - Database migration discipline is Alembic-based, but backup/restore drills and practiced production migration runbooks are still missing.
 - Browser E2E coverage now exists as a small mocked Chromium smoke, but live full-stack browser testing against real backend services and production-like infrastructure is still not implemented.
 - Real production deployment details, backups, monitoring, and incident procedures are not yet implemented in code.

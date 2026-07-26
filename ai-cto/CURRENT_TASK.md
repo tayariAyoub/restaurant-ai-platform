@@ -10,7 +10,7 @@ Add an owner-visible notification test email action.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`APPROVED`
 
 ## Problem
 

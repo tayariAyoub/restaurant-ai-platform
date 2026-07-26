@@ -298,3 +298,23 @@ Consequences:
 - Live full-stack browser E2E against a production-like backend remains future work after a pilot environment exists.
 - The product remains `NOT_READY_FOR_PILOT` because real S3 environment verification and legal/operator readiness still require founder/operator inputs.
 - The next safe autonomous task should target owner notification verification or targeted lint warning reduction unless Ayoub provides the infrastructure or legal inputs for higher-priority blockers.
+
+## 2026-07-26 - Add Owner-Visible Notification Test Email
+
+Decision: Approve RAI-015 on `autonomous/rai-015-notification-test-email`.
+
+Reasoning:
+
+- RAI-006 made SMTP notification health visible, but owners still could not verify that configured alerts reach the inbox.
+- Missing an order or reservation is a high-trust first-pilot failure.
+- A manual test-email action closes the highest-value part of the notification verification gap without adding schema, queues, SMS, or a broad notification center.
+- The endpoint is protected by existing admin authentication and returns only safe status/missing-config information.
+- Customer order and reservation/contact requests remain successful even when normal notification delivery is missing or fails.
+
+Consequences:
+
+- Owners and admins can send a test email from the dashboard notification health panel when SMTP alerts are configured.
+- Missing config and SMTP failures are shown with safe generic UI messages.
+- Persisted notification delivery audit history remains a later reliability task.
+- Product readiness remains `NOT_READY_FOR_PILOT` because legal/operator approval and real S3/infrastructure verification still require founder/operator inputs.
+- The next safe autonomous blocker should be PostgreSQL-aware migration drift verification unless Ayoub provides legal/S3 inputs.
