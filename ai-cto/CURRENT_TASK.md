@@ -10,7 +10,11 @@ Submit Wise & Ayo reservations through the real public API.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`APPROVED`
+
+Implementation commit: `c4ca510` - `Wire Wise Ayo reservations to API`.
+
+CTO decision: `APPROVED`.
 
 ## Problem
 

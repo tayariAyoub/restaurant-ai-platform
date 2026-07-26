@@ -2,25 +2,25 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `ai-production-saas-upgrade`.
+Branch inspected: `autonomous/rai-001-wise-ayo-reservations`.
 
-Latest commit inspected: `bcaf664199c7f0e97d2879dc78b93cd6e3e7330a` - `Add Wise & Ayo premium restaurant theme`.
+Latest implementation commit inspected: `c4ca510` - `Wire Wise Ayo reservations to API`.
 
 ## Repository Evidence
 
-- The repository contains 197 tracked files after excluding generated dependency/cache folders.
+- The repository contains a Next.js/React frontend, FastAPI backend, Alembic migrations, Docker Compose configuration, and GitHub Actions CI.
 - Frontend: Next.js 16, React 19, TypeScript, Tailwind CSS, Vitest.
 - Backend: FastAPI, SQLAlchemy, PostgreSQL with pgvector, Alembic, pytest.
-- Docker Compose defines `db`, `backend`, and `frontend` services.
-- GitHub Actions exists at `.github/workflows/ci.yml` with backend pytest and frontend test/build jobs.
+- CI exists at `.github/workflows/ci.yml` and runs backend pytest plus frontend tests/build.
 - `CONTRIBUTING.md` and `docs/GITHUB_WORKFLOW.md` describe `ai-production-saas-upgrade` as the protected working branch.
 
 ## Public Website Evidence
 
 - Public restaurant routes exist under `frontend/app/restaurants/[slug]/` for home, menu, reservations, gallery, contact, events, and order tracking.
 - `RestaurantWebsiteClient.tsx` loads backend restaurant data and can fall back to local demo restaurants.
-- `RestaurantSite.tsx` renders the standard public restaurant experience.
+- `RestaurantSite.tsx` renders the standard public restaurant experience and already submits reservations through the public API.
 - `WiseAyoTheme.tsx` exists as a premium public demo theme for `wise-and-ayo`.
+- RAI-001 now connects the Wise & Ayo reservation form to `/restaurants/${restaurant.slug}/reservations` and respects disabled reservations.
 - `mockRestaurants.ts` contains local fallback data for demo restaurants including Bella Napoli and Wise & Ayo.
 - German legal placeholder routes exist at `frontend/app/impressum/page.tsx` and `frontend/app/datenschutz/page.tsx`.
 
@@ -43,9 +43,12 @@ Latest commit inspected: `bcaf664199c7f0e97d2879dc78b93cd6e3e7330a` - `Add Wise 
 
 ## Testing Evidence
 
-- Backend has 15 test files, including tenant safety, security hardening, auth cookies, rate limits, storage, migrations, admin console, admin restaurants, images, documents, loading video, reliability, and knowledge tests.
-- Frontend has 22 test files covering public restaurant pages, login, RestaurantSite, ChatWidget, admin components, visual builder, menu builder, theme engine, and schema/theme utilities.
-- CI runs backend pytest and frontend tests/build.
+- Backend has tests covering tenant safety, security hardening, auth cookies, rate limits, storage, migrations, admin console, admin restaurants, images, documents, loading video, reliability, and knowledge flows.
+- Frontend has tests covering public restaurant pages, login, RestaurantSite, Wise & Ayo reservations, ChatWidget, admin components, visual builder, menu builder, theme engine, and schema/theme utilities.
+- Validation during RAI-001:
+  - `pnpm.cmd test`: 23 test files, 144 tests passed.
+  - `python -m pytest`: 163 backend tests passed.
+  - `pnpm.cmd build`: Next.js production build passed.
 
 ## Production Readiness Evidence
 
@@ -58,8 +61,8 @@ Latest commit inspected: `bcaf664199c7f0e97d2879dc78b93cd6e3e7330a` - `Add Wise 
 ## Known Current Risks From Evidence
 
 - Admin auth still relies on localStorage bearer tokens in the frontend by default, despite optional backend cookie auth support.
-- The Wise & Ayo reservation form currently behaves as a local theme interaction rather than a verified API-backed reservation flow.
 - Production upload storage is local-only and not suitable for durable multi-tenant hosting.
 - Database migration discipline needs a production-safe path that does not rely on local startup mutation.
 - Legal pages are placeholders and must be operator-reviewed before public launch.
 - Real production deployment details, backups, monitoring, and incident procedures are not yet implemented in code.
+- Reservation/contact data still stores `requested_at` as a loose string rather than normalized date/time fields.
