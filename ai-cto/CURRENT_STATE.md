@@ -2,19 +2,20 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-018-pilot-readiness-reaudit`.
+Branch inspected: `autonomous/rai-019-founder-inspection-demo`.
 
-Latest implementation commit inspected: `295c58b` - `Clarify audit final check evidence`.
+Latest implementation commit inspected: `ab328db` - `Add founder inspection demo guide`.
 
 Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
-RAI-018 readiness detail:
+RAI-019 readiness detail:
 
-- founder-led local/private demo: `READY_WITH_PRECHECKS`;
+- founder-led local/private demo: `READY`;
 - controlled hosted private pilot with one real restaurant: `NOT_READY`;
 - broader public production launch: `NOT_READY`;
-- no critical/high autonomous technical blocker was found after RAI-017;
-- automatic RAI-019 work should not start until Ayoub provides founder/operator legal, infrastructure, credential, or production environment inputs, or explicitly selects a next autonomous task.
+- `docs/FOUNDER_INSPECTION_GUIDE.md` now gives Ayoub exact local demo commands, URLs, credentials, persona checklists, stop/reset commands, and honest implemented/partial/missing notes;
+- RAI-019 verified an isolated local Docker demo from `.env.example`, including customer reservation/contact/order/tracking, owner visibility, owner tenant restrictions, platform-admin visibility, notification missing-config behavior, and browser logout;
+- hosted pilot readiness still requires founder/operator legal, infrastructure, credential, and production environment inputs.
 
 ## Repository Evidence
 
@@ -27,12 +28,14 @@ RAI-018 readiness detail:
 ## Public Website Evidence
 
 - Public restaurant routes exist under `frontend/app/restaurants/[slug]/` for home, menu, reservations, gallery, contact, events, and order tracking.
+- `docs/FOUNDER_INSPECTION_GUIDE.md` documents Bella Napoli as the primary full-stack local founder demo and Wise & Ayo as the premium theme route.
 - `RestaurantWebsiteClient.tsx` loads backend restaurant data and can fall back to local demo restaurants.
 - RAI-010 changed production demo fallback so mock restaurant data requires explicit `NEXT_PUBLIC_DEMO_FALLBACK=true`; production no longer silently renders Bella Napoli or Wise & Ayo when backend data is unavailable.
 - `RestaurantSite.tsx` renders the standard public restaurant experience and submits reservations through the public API.
 - `WiseAyoTheme.tsx` exists as a premium public demo theme for `wise-and-ayo`.
 - RAI-001 connects the Wise & Ayo reservation form to `/restaurants/${restaurant.slug}/reservations` and respects disabled reservations.
 - RAI-007 adds non-visual public reservation/contact form guardrails and trims reservation/contact payloads before API submission.
+- The restaurant-specific Bella Napoli contact route currently presents contact details; the working customer request form is the global `/contact` route backed by `/api/contact`.
 - German legal placeholder routes exist at `frontend/app/impressum/page.tsx` and `frontend/app/datenschutz/page.tsx`.
 
 ## Admin Dashboard Evidence
@@ -79,6 +82,12 @@ RAI-018 readiness detail:
 - `pnpm.cmd e2e`: passed, `9` Chromium tests;
   - coverage includes Bella Napoli public route/menu navigation, legal routes, mobile quick actions, admin login rendering, login error display, mocked dashboard empty state, and production CSP header checks on public/admin pages;
   - CI installs Playwright Chromium and runs `pnpm run e2e` after frontend build.
+- RAI-019 live founder-inspection validation passed:
+  - isolated Docker project `restaurantai-rai019-smoke` built and started backend, frontend, and database after a transient package-index retry;
+  - backend `/health` and `/health/ready` returned `ok` at Alembic revision `20260629_0002`;
+  - Bella Napoli seeded as restaurant ID `1`;
+  - customer reservation, global contact request, pickup order, public order tracking, owner visibility, owner tenant restriction, platform-admin visibility, notification missing-config behavior, and browser logout were verified;
+  - throwaway smoke containers and volumes were removed without touching default local demo volumes.
 
 ## Production Readiness Evidence
 
@@ -93,6 +102,7 @@ RAI-018 readiness detail:
   - the public Bella Napoli API, frontend restaurant page, and demo admin login worked;
   - throwaway smoke containers, network, and volumes were removed, while default local volumes stayed untouched.
 - The explicit local/demo startup schema bridge now stamps the Alembic head after schema preparation succeeds so local Docker readiness reports the real migration baseline.
+- RAI-019 adds a founder inspection guide at `docs/FOUNDER_INSPECTION_GUIDE.md` with exact local start, stop, reset, URL, and credential instructions.
 - RAI-017 adds a production frontend Content Security Policy through Next.js headers, with explicit current image/font/style origins, same-origin browser API calls, HTTPS-only configurable extra origins, no wildcard sources, and no production `unsafe-eval`.
 - The CSP still allows inline scripts and styles because the current Next.js/static output, JSON-LD snippets, React style attributes, and theme style tags rely on inline execution. This is documented as future CSP debt rather than treated as fully strict nonce-based CSP.
 - Production still rejects `STORAGE_PROVIDER=local`; configured `STORAGE_PROVIDER=s3` is now allowed when required S3 settings are present.
@@ -109,5 +119,6 @@ RAI-018 readiness detail:
 - Notification configuration health and a dashboard test-email action are visible, but persisted delivery audit history is not implemented.
 - Database migration discipline is Alembic-based and the local pgvector/SQLite drift false positive is covered, but backup/restore drills, practiced production migration runbooks, and real PostgreSQL-backed drift verification are still missing.
 - Browser E2E coverage now exists as a small mocked Chromium smoke, but live full-stack browser testing against real backend services and production-like infrastructure is still not implemented.
+- The local founder demo is verified, but live full-stack browser testing against a real hosted pilot environment is still not implemented.
 - Real production deployment details, backups, monitoring, and incident procedures are not yet implemented in code.
 - Reservation/contact data still stores `requested_at` as a loose string rather than normalized date/time fields; RAI-007 validates and bounds incoming data but does not replace the data model.

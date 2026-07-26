@@ -4,6 +4,8 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 
 Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
+Local founder inspection demo status: `READY`.
+
 ## Top Ten Active
 
 1. Define production legal/operator content handoff and approval tracking.
@@ -105,6 +107,9 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - RAI-018: Perform an integrated pilot readiness re-audit after production CSP.
   - Completed on branch `autonomous/rai-018-pilot-readiness-reaudit`.
   - Evidence: `ai-cto/RELEASE_READINESS_AUDIT.md` now records the current verdict: founder-led local/private demo is `READY_WITH_PRECHECKS`, controlled hosted private pilot remains `NOT_READY`, broader public production launch remains `NOT_READY`, and no critical/high autonomous technical blocker justifies automatic RAI-019.
+- RAI-019: Prepare a complete local founder-inspection demo.
+  - Completed on branch `autonomous/rai-019-founder-inspection-demo`.
+  - Evidence: `docs/FOUNDER_INSPECTION_GUIDE.md` documents exact local Docker commands, URLs, credentials, persona checklists, stop/reset commands, and honest limitations; isolated Docker smoke verified Bella Napoli customer reservation/contact/order/tracking, owner visibility and tenant restriction, platform-admin visibility, notification missing-config behavior, and browser logout.
 
 ## Later
 

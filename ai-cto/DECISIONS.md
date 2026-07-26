@@ -383,3 +383,23 @@ Consequences:
 - Automatic coding should pause until Ayoub provides founder/operator inputs or explicitly selects another autonomous task.
 - The next useful work after founder inputs is likely real legal/operator handoff, real S3/CDN verification, or real pilot environment preflight.
 - No merge into `main`, merge into `ai-production-saas-upgrade`, deployment, legal fact change, customer communication, or destructive operation is authorized.
+
+## 2026-07-26 - Prepare Founder Inspection Demo
+
+Decision: Approve RAI-019 on `autonomous/rai-019-founder-inspection-demo`.
+
+Reasoning:
+
+- Ayoub explicitly asked to prepare RestaurantAI for a local founder-inspection demo after RAI-018 found founder-led local/private demo readiness with prechecks.
+- The highest-value work was not another feature, but an exact, honest guide plus live verification of the current three-persona product surface.
+- `docs/FOUNDER_INSPECTION_GUIDE.md` gives copyable local Docker commands, exact URLs, local-only credentials, customer/owner/platform-admin inspection checklists, stop/reset commands, and clear implemented/partial/missing notes.
+- Live isolated Docker validation proved the existing seeded demo can run locally and support customer reservation/contact/order/tracking, owner visibility, tenant restriction, platform-admin visibility, notification missing-config behavior, and browser logout.
+- No product code, schema, auth, legal facts, production credentials, deployment, protected branch, or customer communication changed.
+
+Consequences:
+
+- Founder-led local inspection is `READY`.
+- The product remains `NOT_READY_FOR_PILOT` for hosted real-restaurant traffic because legal/operator content, real S3/CDN, SMTP deliverability, production environment preflight, backups, monitoring, and support operations remain unresolved.
+- The restaurant-specific contact page is contact details only; the current working customer request form is the global `/contact` route.
+- Do not start RAI-020 automatically.
+- No merge into `main`, merge into `ai-production-saas-upgrade`, deployment, legal fact change, customer communication, or destructive operation is authorized.
