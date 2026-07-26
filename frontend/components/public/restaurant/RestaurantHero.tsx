@@ -174,7 +174,7 @@ export default function RestaurantHero({
                   {serviceModeLabel({ deliveryEnabled, pickupEnabled, dineInEnabled })}
                 </span>
               )}
-              <span className="rounded-full border border-white/15 bg-white/10 px-3 py-2 backdrop-blur">AI Maitre d' menu guidance</span>
+              <span className="rounded-full border border-white/15 bg-white/10 px-3 py-2 backdrop-blur">AI Maitre d&apos; menu guidance</span>
             </div>
           </div>
           <div className="art-frame luxury-hero-shadow hidden rounded-[2rem] border border-white/15 bg-white/10 p-4 backdrop-blur-xl lg:block">
@@ -199,7 +199,7 @@ export default function RestaurantHero({
             </div>
             <div className="mt-4 grid gap-3 rounded-2xl bg-black/30 p-5">
               <p className="flex items-center gap-2 text-sm font-semibold">
-                <Award size={17} /> Chef's selection{orderingEnabled ? ", direct ordering," : ","} and table requests in one calm flow.
+                <Award size={17} /> Chef&apos;s selection{orderingEnabled ? ", direct ordering," : ","} and table requests in one calm flow.
               </p>
               <div className="luxury-divider opacity-40" />
               <p className="text-xs leading-5 text-white/65">

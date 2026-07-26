@@ -1,3 +1,5 @@
+import { createElement } from "react";
+
 import type { HeroBlock as HeroBlockConfig } from "@/lib/schema/PlatformSchema";
 import HeroEditorial from "./variants/HeroEditorial";
 import HeroMinimal from "./variants/HeroMinimal";
@@ -12,7 +14,7 @@ type HeroBlockProps = {
 export default function HeroBlock({ block }: HeroBlockProps) {
   const Component = resolveHeroVariant(block.variant);
 
-  return <Component {...block.props} />;
+  return createElement(Component, block.props);
 }
 
 function resolveHeroVariant(variant: string) {

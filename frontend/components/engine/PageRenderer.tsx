@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 
 import { getBlockComponent } from "@/lib/engine/BlockRegistry";
 import type { Block, HeroBlock, Page, StoryBlock } from "@/lib/schema/PlatformSchema";
@@ -39,7 +39,7 @@ function HeroBlockRenderer({ block }: { block: HeroBlock }) {
     return <MissingBlock componentId={block.component_id} />;
   }
 
-  return <Component block={block} />;
+  return createElement(Component, { block });
 }
 
 function StoryBlockRenderer({ block }: { block: StoryBlock }) {
@@ -49,7 +49,7 @@ function StoryBlockRenderer({ block }: { block: StoryBlock }) {
     return <MissingBlock componentId={block.component_id} />;
   }
 
-  return <Component {...block.props} />;
+  return createElement(Component, block.props);
 }
 
 function RenderedBlock({ block, children }: { block: Block; children: ReactNode }) {

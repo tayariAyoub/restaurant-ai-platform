@@ -10,7 +10,7 @@ Restore a real frontend lint quality gate for the Next.js 16 frontend.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`READY_FOR_REVIEW`
 
 ## Problem
 

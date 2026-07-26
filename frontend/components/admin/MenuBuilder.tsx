@@ -76,10 +76,6 @@ export default function MenuBuilder({ restaurantId }: { restaurantId: number }) 
   const [itemDraft, setItemDraft] = useState<ItemDraft>(blankItem);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
 
-  useEffect(() => {
-    void loadRestaurant();
-  }, [restaurantId]);
-
   const categories = restaurant?.categories ?? [];
   const menuItems = useMemo(
     () => categories.flatMap((category) => category.items.map((item) => ({ ...item, categoryName: category.name }))),
@@ -104,6 +100,10 @@ export default function MenuBuilder({ restaurantId }: { restaurantId: number }) 
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    void loadRestaurant();
+  }, [restaurantId]);
 
   async function refreshRestaurant() {
     const data = await adminRequest<Restaurant>(`/admin/restaurants/${restaurantId}`, getToken());

@@ -1072,7 +1072,7 @@ function ChatbotEditor({
         <section className={cardClass}>
           <SectionHeader icon={ShieldCheck} title="Safety rules" description="The AI Maître d' is designed to protect restaurant trust." />
           <ul className="mt-4 space-y-3 text-sm leading-6 text-slate-600">
-            <li>Answers only from this restaurant's saved knowledge.</li>
+            <li>Answers only from this restaurant&apos;s saved knowledge.</li>
             <li>Falls back when information is missing or uncertain.</li>
             <li>Warns customers to confirm allergy safety with staff.</li>
             <li>Guides ordering and reservations, but does not fake actions.</li>
@@ -1128,7 +1128,7 @@ function ChatbotEditor({
             ))}
           </div>
           <Link href={`/restaurants/${restaurant.slug}`} target="_blank" className="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white">
-            Test AI Maître d' <ExternalLink size={15} />
+            Test AI Maître d&apos; <ExternalLink size={15} />
           </Link>
         </section>
 

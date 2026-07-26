@@ -72,10 +72,6 @@ export default function AiControlPanel({ restaurantId }: { restaurantId: number 
   const [toast, setToast] = useState<ToastState>(null);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    void load();
-  }, [restaurantId]);
-
   const menuItems = useMemo(
     () => restaurant?.categories.flatMap((category) => category.items) ?? [],
     [restaurant],
@@ -118,6 +114,10 @@ export default function AiControlPanel({ restaurantId }: { restaurantId: number 
       setLoading(false);
     }
   }
+
+  useEffect(() => {
+    void load();
+  }, [restaurantId]);
 
   function updateRestaurant(values: Partial<Restaurant>) {
     setRestaurant((current) => (current ? { ...current, ...values } : current));

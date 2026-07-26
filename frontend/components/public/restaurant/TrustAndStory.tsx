@@ -43,7 +43,7 @@ export default function TrustAndStory({
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-5 lg:grid-cols-[1.05fr_.95fr]">
             <div className={`ambient-glow overflow-hidden rounded-[2rem] border border-black/10 p-6 shadow-2xl sm:p-8 lg:p-10 ${themeIdentity.trustPanelClass}`}>
-              <p className="text-xs font-bold uppercase tracking-[.3em] text-white/45">Tonight's experience</p>
+              <p className="text-xs font-bold uppercase tracking-[.3em] text-white/45">Tonight&apos;s experience</p>
               <h2 className="mt-4 max-w-2xl text-4xl font-semibold leading-tight sm:text-6xl">{personality.momentTitle}</h2>
               <p className="mt-5 max-w-2xl text-base leading-8 text-white/70">{personality.momentCopy}</p>
               <div className="mt-8 grid gap-3 sm:grid-cols-3">

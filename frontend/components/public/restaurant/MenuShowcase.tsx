@@ -318,7 +318,7 @@ function MenuIntro({
         A menu built around appetite, not interface.
       </h2>
       <p className="mx-auto mt-6 max-w-2xl text-base leading-8 text-[#6f5144]">
-        Browse {restaurant.name}'s dishes with the warmth of a real menu: generous photography, clear ingredients, dietary notes, and direct ordering when available.
+        Browse {restaurant.name}&apos;s dishes with the warmth of a real menu: generous photography, clear ingredients, dietary notes, and direct ordering when available.
       </p>
       <p className="mt-5 text-sm font-semibold text-[#8a6a44]">
         {menuItems.filter((item) => item.is_available).length} dishes available tonight

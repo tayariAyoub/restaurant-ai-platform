@@ -218,9 +218,9 @@ export default function DashboardPage() {
                   </div>
 
                   <div className="mt-6 rounded-xl bg-slate-50 p-4">
-                    <div className="flex items-center gap-2 font-semibold"><Sparkles size={17} className="text-orange-600" /> AI Maître d' questions</div>
+                    <div className="flex items-center gap-2 font-semibold"><Sparkles size={17} className="text-orange-600" /> AI Maître d&apos; questions</div>
                     {insights.aiQuestions.length === 0 ? (
-                      <p className="mt-2 text-sm leading-6 text-slate-500">No unanswered customer questions right now. The AI Maître d' is ready for service.</p>
+                      <p className="mt-2 text-sm leading-6 text-slate-500">No unanswered customer questions right now. The AI Maître d&apos; is ready for service.</p>
                     ) : (
                       <div className="mt-3 space-y-2">
                         {insights.aiQuestions.map((question, index) => (
@@ -231,7 +231,7 @@ export default function DashboardPage() {
                   </div>
 
                   <div className="mt-6 rounded-xl border border-orange-100 bg-orange-50 p-4">
-                    <div className="flex items-center gap-2 font-semibold text-orange-950"><Sparkles size={17} /> Today's recommendations</div>
+                    <div className="flex items-center gap-2 font-semibold text-orange-950"><Sparkles size={17} /> Today&apos;s recommendations</div>
                     <ul className="mt-3 space-y-2 text-sm leading-6 text-orange-950">
                       {dailyRecommendations(restaurant, insights).map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}
                     </ul>

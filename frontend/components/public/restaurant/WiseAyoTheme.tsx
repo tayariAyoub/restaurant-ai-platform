@@ -518,7 +518,7 @@ export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant })
                   <span className="eyebrow">Our Story</span>
                   <h2 className="display">Welcome to<br />Wise &amp; Ayo</h2>
                   <p>We believe that great food tells a story. Our chefs masterfully blend global influences with modern techniques, crafting dishes that celebrate fresh, seasonal ingredients.</p>
-                  <p>From the crackling embers to the final plate, every dish is built with passion, precision, and a deep respect for the primal power of flame. Whether it's an intimate dinner or a lively gathering, we promise a meal worth remembering.</p>
+                  <p>From the crackling embers to the final plate, every dish is built with passion, precision, and a deep respect for the primal power of flame. Whether it&apos;s an intimate dinner or a lively gathering, we promise a meal worth remembering.</p>
                   <p className="welcome-sign">— Chef Daniel Carter, Founder &amp; Executive Chef</p>
                 </div>
                 <div className="frame reveal" data-plx="0.07">
@@ -680,7 +680,7 @@ export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant })
           <div className="reviews">
             {reviews.map((review) => (
               <div className="review reveal" key={review.who}>
-                <span className="q">"</span>
+                <span className="q">&quot;</span>
                 <div className="stars">★★★★★</div>
                 <p>{review.quote}</p>
                 <span className="who">{review.who}</span>
@@ -695,7 +695,7 @@ export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant })
           <div className="reserve-info reveal">
             <span className="eyebrow">Reserve Your Seat at the Fire</span>
             <h2 className="display">Book Your Table</h2>
-            <p className="lede">Whether it's an intimate dinner or a group gathering, secure your table today and let us take care of the rest.</p>
+            <p className="lede">Whether it&apos;s an intimate dinner or a group gathering, secure your table today and let us take care of the rest.</p>
             <ul className="policy">
               {policies.map((policy) => <li key={policy}>{policy}</li>)}
             </ul>
