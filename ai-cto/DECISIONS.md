@@ -192,3 +192,24 @@ Consequences:
 - Notifications are mocked in the smoke test so CI does not depend on SMTP.
 - This is backend route-level smoke coverage, not browser E2E coverage.
 - Future browser E2E remains a separate backlog task.
+
+## 2026-07-26 - Complete Release-Readiness Audit With Negative Pilot Verdict
+
+Decision: Approve RAI-010 on `autonomous/rai-010-release-readiness-audit` as a completed audit and set the product readiness verdict to `NOT_READY_FOR_PILOT`.
+
+Reasoning:
+
+- The audit produced repository-backed evidence across backend, frontend, migrations, Docker configuration, security, legal/operator state, customer flows, owner flows, and validation gates.
+- Backend pytest, frontend tests, TypeScript, and production build pass.
+- The configured frontend lint gate fails because `frontend/package.json` uses `next lint` with the installed Next.js 16 setup.
+- Production mock restaurant fallback was too permissive and is now explicit opt-in through `NEXT_PUBLIC_DEMO_FALLBACK=true`.
+- Production upload storage remains intentionally blocked because only local storage exists.
+- Impressum/Datenschutz pages remain placeholders and require founder/operator/legal approval before public use.
+- Docker demo instructions were corrected, but live isolated startup verification remains a next task.
+
+Consequences:
+
+- RAI-010 is approved as an honest audit; this does not mean RestaurantAI is approved for pilot.
+- The next autonomous task should prioritize the broken frontend lint gate unless a higher-severity blocker appears.
+- The active backlog now starts with lint, Docker startup smoke, durable upload storage, legal handoff, browser E2E, and notification deliverability.
+- No merge to `main`, merge to `ai-production-saas-upgrade`, deployment, force-push, legal content change, customer communication, or destructive database operation is authorized by this decision.

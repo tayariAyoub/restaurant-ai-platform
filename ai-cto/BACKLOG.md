@@ -2,47 +2,49 @@
 
 Backlog priority follows `CTO.md`: broken functionality, security, tenant isolation, data integrity, auth, owner workflows, menu/reservation functionality, customer conversion, reliability, admin usability, performance/mobile/accessibility, SEO, visual polish, then experimental AI.
 
+RAI-010 verdict: `NOT_READY_FOR_PILOT`.
+
 ## Top Ten Active
 
-1. Improve admin dashboard actionability for first restaurant pilots.
-   - Evidence: admin pages and analytics overview exist; README demo flow depends on owner workflow confidence.
-   - Value: helps owners understand what to do next.
+1. Fix the broken frontend lint quality gate without weakening validation.
+   - Evidence: RAI-010 ran `pnpm.cmd lint`; `frontend/package.json` uses `"next lint"` and Next.js 16 reports `Invalid project directory provided ...\frontend\lint`.
+   - Value: restores an honest frontend quality gate before pilot claims.
 
-2. Define production legal/operator content handoff and configuration boundaries.
-   - Evidence: German Impressum/Datenschutz placeholder pages exist and docs warn legal content must be adapted.
+2. Add an isolated Docker startup smoke for the documented local demo path.
+   - Evidence: RAI-010 confirmed `docker compose config` passes and README now requires `.env.example`, but live startup/health/schema/seed verification was not run to avoid mutating volumes.
+   - Value: prevents demo-day startup failure.
+
+3. Implement durable S3-compatible upload storage or formally scope uploads out of the first pilot.
+   - Evidence: `backend/app/services/storage.py` supports only local storage and production config rejects `STORAGE_PROVIDER=local`.
+   - Value: prevents production image/video/document loss.
+
+4. Define production legal/operator content handoff and approval tracking.
+   - Evidence: German Impressum/Datenschutz pages are placeholders and explicitly require operator/legal adaptation before public launch.
    - Value: avoids presenting placeholder legal content as launch-ready.
 
-3. Add a stricter production Content Security Policy.
+5. Add browser E2E smoke coverage for critical public and admin UI paths.
+   - Evidence: RAI-009 added backend route-level smoke coverage; RAI-010 confirmed no Playwright/Cypress/browser E2E script exists.
+   - Value: catches UI integration failures that backend/component tests cannot see.
+
+6. Add notification delivery audit trail or test-email action.
+   - Evidence: RAI-006 shows notification config health, but RAI-010 confirmed no owner-visible delivery history or test-send action exists.
+   - Value: helps operators verify alerts before accepting real public requests.
+
+7. Add PostgreSQL-aware migration drift verification for pgvector.
+   - Evidence: RAI-010 manual SQLite `alembic check` reported JSON versus `Vector(1536)` for `knowledge_chunks.embedding`.
+   - Value: improves migration confidence without hiding dialect-specific differences.
+
+8. Add a stricter production Content Security Policy.
    - Evidence: `docs/PRODUCTION_READINESS.md` says strict Content Security Policy is not implemented yet.
    - Value: improves browser-side production security before public pilots.
 
-4. Add backup/restore documentation and automated restore verification.
-    - Evidence: production readiness docs mention deployment gaps, but backup/restore drills are not implemented or tested.
-    - Value: improves recoverability for real operators.
+9. Improve admin dashboard actionability for first restaurant pilots.
+   - Evidence: admin pages and analytics overview exist, but owners still need clearer first-run guidance and operational next steps.
+   - Value: helps owners understand what to do next.
 
-5. Improve mobile accessibility checks for public routes and admin workflows.
-    - Evidence: responsive/component tests exist, but no dedicated accessibility workflow is documented in package scripts.
-    - Value: reduces customer conversion and owner-dashboard usability risk on phones.
-
-6. Implement durable S3-compatible upload storage.
-    - Evidence: RAI-005 blocks production with `STORAGE_PROVIDER=local`; no durable upload provider exists yet.
-    - Value: enables safe production use of images, videos, and AI knowledge documents.
-
-7. Add notification delivery audit trail or test-email action.
-    - Evidence: RAI-006 shows notification config health, but there is no owner-visible delivery history or test-send action.
-    - Value: helps operators verify alerts before opening to real customers.
-
-8. Review legacy public routes and demo fallback exposure.
-    - Evidence: legacy public routes such as `/contact`, `/menu`, `/restaurant`, and `/chat` are still referenced in the repository alongside slug-based restaurant routes.
-    - Value: reduces confusing demo surface area before real restaurant outreach.
-
-9. Add browser E2E smoke coverage for critical public and admin UI paths.
-    - Evidence: RAI-009 adds backend route-level smoke coverage, but no Playwright/Cypress/browser E2E suite is present in package scripts.
-    - Value: catches UI integration failures that backend route tests cannot see.
-
-10. Improve SEO for multiple restaurant slugs and theme variants.
-    - Evidence: slug-based public routes and sitemap generation exist, but SEO maturity beyond current route metadata remains a later backlog item.
-    - Value: improves restaurant discoverability after core production hardening.
+10. Perform a German copy, encoding, mobile, and accessibility polish pass.
+    - Evidence: RAI-010 identified minor copy/encoding polish and no dedicated automated accessibility workflow.
+    - Value: improves professionalism after release blockers are closed.
 
 ## Completed
 
@@ -73,6 +75,9 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 - RAI-009: Add critical backend smoke coverage for first-demo customer and owner flows.
   - Completed on branch `autonomous/rai-009-demo-smoke-coverage`.
   - Evidence: `test_demo_smoke.py` now walks owner login, `/auth/me`, public restaurant details, public reservation creation, public pickup order creation, public order tracking, and owner dashboard/orders/reservations visibility through mounted API routers.
+- RAI-010: Complete integrated release-readiness audit for a controlled first restaurant pilot.
+  - Completed on branch `autonomous/rai-010-release-readiness-audit`.
+  - Evidence: `ai-cto/RELEASE_READINESS_AUDIT.md` records the final verdict `NOT_READY_FOR_PILOT`; production mock fallback now requires explicit opt-in; TypeScript validation and README local-demo startup instructions were corrected.
 
 ## Later
 

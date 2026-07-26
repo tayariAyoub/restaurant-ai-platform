@@ -1,46 +1,74 @@
 # CTO Review
 
-Task: RAI-009 - Add critical backend smoke coverage for first-demo customer and owner flows
-Branch: autonomous/rai-009-demo-smoke-coverage
-Implementation commit reviewed: 9e0fd82
+Task: RAI-010 - Integrated release-readiness audit for a controlled first restaurant pilot
+
+Branch: `autonomous/rai-010-release-readiness-audit`
+
+Implementation commit reviewed: `3c13eac`
+
 Review date: 2026-07-26
 
 Decision: `APPROVED`
 
+Product readiness verdict: `NOT_READY_FOR_PILOT`
+
 ## Review Evidence
 
-- Inspected the committed diff against `69efbba` on `autonomous-integration`.
-- Confirmed changed files are limited to the CTO implementation report/state and a new backend smoke test file.
-- Confirmed no runtime product code changed.
-- Confirmed no frontend UI, backend route path, auth contract, public payload shape, schema, migration, deployment, pricing, legal, domain/DNS, secret, or customer communication change occurred.
-- Confirmed the smoke test mounts the real `auth`, `public`, and `admin` routers under `/api`.
-- Confirmed the smoke test uses HTTP requests through `TestClient`, not direct route-function calls.
-- Confirmed the flow logs in an owner, verifies `/api/auth/me`, fetches public restaurant data, creates a public reservation, creates a public pickup order, tracks the order by public ID, and checks admin dashboard/overview/orders/reservations visibility.
-- Confirmed notification calls are mocked so the test does not require SMTP or external services.
-- Confirmed the test is correctly framed as route-level smoke coverage, not browser E2E coverage.
+- Inspected the committed diff against `a683296` on `autonomous-integration`.
+- Confirmed changed files are limited to CTO audit/report/state files, README demo-startup documentation, production demo fallback behavior, and tests for that behavior.
+- Confirmed no backend route path, database schema, migration, auth contract, public order/reservation payload, pricing, billing, DNS/domain, legal-document content guarantee, deployment, customer communication, or production secret changed.
+- Confirmed the audit document includes the required final verdict, system evidence, test/build evidence, core-flow matrix, security findings, migration/data findings, infrastructure findings, UX/mobile/accessibility notes, blockers, conditions, non-blocking improvements, recommended next tasks, and exact command evidence.
+- Confirmed the final product verdict is correctly negative because `pnpm.cmd lint` fails and RAI-010 decision rules require `NOT_READY_FOR_PILOT` when full frontend validation fails.
+- Confirmed the production demo fallback fix is appropriate: mock restaurant content in production now requires explicit `NEXT_PUBLIC_DEMO_FALLBACK=true`.
+- Confirmed fallback tests were updated to prove production default behavior does not silently render Bella Napoli or Wise & Ayo without explicit opt-in.
+- Confirmed the TypeScript test fixture fix is narrow and does not change runtime product behavior.
+- Confirmed the README correction aligns local demo instructions with Docker Compose safe defaults.
 
 ## Validation Reviewed
 
-- Focused backend smoke test:
-  - `python -m pytest tests/test_demo_smoke.py -q`
-  - Passed: 1 test.
-- Full backend suite:
-  - `python -m pytest`
-  - Passed: 199 tests.
-- Frontend validation:
-  - Not required; no frontend files changed.
-- Whitespace evidence:
-  - `git diff --check`
-  - Passed.
-- `RUN_STATE.json` parsed successfully before review.
+Backend:
+
+- `python -m pytest`
+- Passed: `199 passed`.
+
+Frontend:
+
+- `pnpm.cmd test`
+- Passed: `27 files`, `156 tests`.
+
+TypeScript:
+
+- `pnpm.cmd exec tsc --noEmit`
+- Passed.
+
+Production build:
+
+- `pnpm.cmd build`
+- Passed.
+
+Lint:
+
+- `pnpm.cmd lint`
+- Failed with the known release blocker: `next lint` is not a valid quality gate in the current Next.js 16 setup.
+
+Housekeeping:
+
+- `git diff --check`
+- Passed.
+- `python -m json.tool ai-cto/RUN_STATE.json`
+- Passed.
 
 ## Risk Review
 
-- This materially reduces first-demo breakage risk for the customer-to-owner backend path.
-- The test does not prove browser rendering or JavaScript form behavior; future browser E2E remains a separate backlog item.
-- Runtime regression risk is very low because the implementation is test-only.
+The implementation is approved because it documents the release state honestly and fixes two small high-risk issues without exceeding scope. The product itself is not pilot-ready.
 
-## Follow-Up Notes
+The highest next engineering task is the broken frontend lint gate. Until it is fixed, RestaurantAI cannot claim full frontend validation is green. Durable production upload storage, legal/operator content, and an isolated Docker startup smoke also remain pilot blockers.
 
-- Keep browser E2E as a future task, preferably after deciding the project-wide E2E framework and CI cost.
-- No founder-only action was performed: no merge to `main`, no merge to `ai-production-saas-upgrade`, no deployment, no pricing/legal/domain/customer action, no production migration, no destructive database operation, and no force-push.
+## Follow-Up Required
+
+- Start RAI-011 from `autonomous-integration`.
+- Select the lint quality-gate blocker unless a more severe repository-evidenced blocker appears.
+- Do not merge into `main` or `ai-production-saas-upgrade`.
+- Do not deploy.
+- Do not alter legal content without founder approval.
+- Preserve the RAI-010 task branch for founder review.

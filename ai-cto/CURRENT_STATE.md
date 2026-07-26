@@ -2,27 +2,29 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-009-demo-smoke-coverage`.
+Branch inspected: `autonomous/rai-010-release-readiness-audit`.
 
-Latest implementation commit inspected: `9e0fd82` - `Add demo flow smoke coverage`.
+Latest implementation commit inspected: `3c13eac` - `Add release readiness audit`.
+
+Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
 ## Repository Evidence
 
 - The repository contains a Next.js/React frontend, FastAPI backend, Alembic migrations, Docker Compose configuration, and GitHub Actions CI.
 - Frontend: Next.js 16, React 19, TypeScript, Tailwind CSS, Vitest.
 - Backend: FastAPI, SQLAlchemy, PostgreSQL with pgvector, Alembic, pytest.
-- CI exists at `.github/workflows/ci.yml` and runs backend pytest plus frontend tests/build.
 - `CONTRIBUTING.md` and `docs/GITHUB_WORKFLOW.md` describe `ai-production-saas-upgrade` as the protected working branch.
+- Autonomous development uses `autonomous-integration` as the approved-task base branch.
 
 ## Public Website Evidence
 
 - Public restaurant routes exist under `frontend/app/restaurants/[slug]/` for home, menu, reservations, gallery, contact, events, and order tracking.
 - `RestaurantWebsiteClient.tsx` loads backend restaurant data and can fall back to local demo restaurants.
-- `RestaurantSite.tsx` renders the standard public restaurant experience and already submits reservations through the public API.
+- RAI-010 changed production demo fallback so mock restaurant data requires explicit `NEXT_PUBLIC_DEMO_FALLBACK=true`; production no longer silently renders Bella Napoli or Wise & Ayo when backend data is unavailable.
+- `RestaurantSite.tsx` renders the standard public restaurant experience and submits reservations through the public API.
 - `WiseAyoTheme.tsx` exists as a premium public demo theme for `wise-and-ayo`.
-- RAI-001 now connects the Wise & Ayo reservation form to `/restaurants/${restaurant.slug}/reservations` and respects disabled reservations.
+- RAI-001 connects the Wise & Ayo reservation form to `/restaurants/${restaurant.slug}/reservations` and respects disabled reservations.
 - RAI-007 adds non-visual public reservation/contact form guardrails and trims reservation/contact payloads before API submission.
-- `mockRestaurants.ts` contains local fallback data for demo restaurants including Bella Napoli and Wise & Ayo.
 - German legal placeholder routes exist at `frontend/app/impressum/page.tsx` and `frontend/app/datenschutz/page.tsx`.
 
 ## Admin Dashboard Evidence
@@ -42,7 +44,7 @@ Latest implementation commit inspected: `9e0fd82` - `Add demo flow smoke coverag
 - Backend service settings reject disabled public orders/reservations according to restaurant configuration.
 - Admin API exposes restaurant, menu, image, loading video, document, FAQ, AI test, conversation, reservation, order, driver, and delivery endpoints.
 - Tenant access is enforced through `get_restaurant_for_user` and role checks in backend services.
-- RAI-003 adds consolidated tenant-safety evidence for media and document admin edges: image upload, nested image delete, loading video upload/delete, and document upload/listing.
+- RAI-003 adds consolidated tenant-safety evidence for media and document admin edges: image upload, nested image delete, loading-video upload/delete, and document upload/listing.
 - RAI-004 makes legacy startup schema mutation explicit local/demo opt-in and directly tests that production/disabled startup paths do not call schema creation or the legacy bridge.
 - RAI-005 blocks production configuration when upload storage remains local-only.
 - Email notifications for public orders and reservation/contact requests exist in `backend/app/services/notifications.py`.
@@ -55,33 +57,34 @@ Latest implementation commit inspected: `9e0fd82` - `Add demo flow smoke coverag
 
 ## Testing Evidence
 
-- Backend has tests covering tenant safety, security hardening, auth cookies, rate limits, storage, migrations, admin console, admin restaurants, images, documents, loading video, reliability, and knowledge flows.
-- Frontend has tests covering public restaurant pages, login, cookie-aware auth helpers, admin API request headers/credentials, AdminShell cookie gating, RestaurantSite, Wise & Ayo reservations, ChatWidget, admin components, visual builder, menu builder, theme engine, and schema/theme utilities.
-- Latest validation during RAI-008:
-  - focused CSRF/security/auth backend tests: 21 tests passed.
-  - `python -m pytest`: 198 backend tests passed.
-  - frontend validation was not required because RAI-008 changed no frontend files.
-- Latest validation during RAI-009:
-  - focused backend smoke test: 1 test passed.
-  - `python -m pytest`: 199 backend tests passed.
-  - frontend validation was not required because RAI-009 changed no frontend files.
+- Backend has tests covering tenant safety, security hardening, auth cookies, CSRF, rate limits, storage, migrations, admin console, admin restaurants, images, documents, loading video, reliability, knowledge flows, and backend demo smoke flow.
+- Frontend has tests covering public restaurant pages, production demo fallback, login, cookie-aware auth helpers, admin API request headers/credentials, AdminShell cookie gating, RestaurantSite, Wise & Ayo reservations, ChatWidget, admin components, visual builder, menu builder, theme engine, and schema/theme utilities.
+- Latest RAI-010 validation:
+  - `python -m pytest`: passed, `199 passed`.
+  - `pnpm.cmd test`: passed, `27 files`, `156 tests`.
+  - `pnpm.cmd exec tsc --noEmit`: passed.
+  - `pnpm.cmd build`: passed.
+  - `pnpm.cmd lint`: failed because the configured `next lint` script is incompatible with the installed Next.js 16 setup.
 
 ## Production Readiness Evidence
 
 - `docs/PRODUCTION_READINESS.md` documents production environment variables, CORS, security headers, auth/rate limiting, OpenAI setup, database migrations, local storage limitations, and deployment gaps.
 - Production configuration validation rejects weak/demo JWT secrets, unsafe cookie settings, SQLite production databases, local/demo seed data, startup schema mutation, and local-only upload storage.
-- The backend still has a legacy startup migration bridge for local/demo usage, but it now requires explicit `AUTO_MIGRATE_ON_STARTUP=true` outside production.
+- The backend still has a legacy startup migration bridge for local/demo usage, but it requires explicit `AUTO_MIGRATE_ON_STARTUP=true` outside production.
+- RAI-010 corrected README local Docker demo instructions so users copy `.env.example` to `.env`; raw Compose fallback values do not seed demo data or auto-create schema.
 - Strict Content Security Policy is explicitly not implemented yet.
-- Storage provider support is local-only.
+- Storage provider support is local-only and production correctly rejects it.
 
 ## Known Current Risks From Evidence
 
+- The configured frontend lint gate fails and must be fixed before claiming full frontend validation is green.
+- Legal pages are placeholders and must be operator-reviewed before any public real-restaurant launch.
+- Production upload storage is blocked while only local storage exists; a durable provider is still required before real hosted upload use.
+- Docker/local demo startup still needs an isolated live startup smoke after the README correction.
 - Cookie-auth admin mutations now have backend Origin/Referer enforcement, but this is not a full synchronizer-token CSRF system and deployments must preserve those headers.
 - Bearer/localStorage admin auth remains available by default for local development and compatibility.
-- Production upload storage is blocked while only local storage exists; a durable provider is still required before real hosted upload use.
 - Notification configuration health is visible, but live SMTP deliverability, delivery audit history, and a test-email action are not implemented.
 - Database migration discipline is Alembic-based, but backup/restore drills and practiced production migration runbooks are still missing.
-- Legal pages are placeholders and must be operator-reviewed before public launch.
 - Browser E2E coverage is still not implemented; RAI-009 covers backend route-level smoke only.
 - Real production deployment details, backups, monitoring, and incident procedures are not yet implemented in code.
 - Reservation/contact data still stores `requested_at` as a loose string rather than normalized date/time fields; RAI-007 validates and bounds incoming data but does not replace the data model.
