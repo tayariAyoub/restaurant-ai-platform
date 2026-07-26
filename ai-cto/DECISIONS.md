@@ -32,3 +32,20 @@ Consequences:
 - The form collects email and optional phone because the backend reservation schema requires email and operators need contact details.
 - Seating preference and special requests are preserved in the existing `message` field.
 - Broader reservation modeling, availability, and guest confirmation remain future backlog items.
+
+## 2026-07-26 - Enable Frontend Cookie Admin Sessions
+
+Decision: Approve RAI-002 on `autonomous/rai-002-cookie-admin-sessions`.
+
+Reasoning:
+
+- The backend already supported HttpOnly cookie auth, but the frontend still forced browser-readable localStorage bearer tokens.
+- Production admin sessions should be able to avoid JavaScript-persisted bearer tokens without removing bearer compatibility for local development.
+- The safest scoped change was to make shared frontend auth/API helpers cookie-aware instead of editing every admin page.
+
+Consequences:
+
+- `NEXT_PUBLIC_AUTH_COOKIE_ENABLED=true` now makes login suppress local token storage and lets `AdminShell` validate sessions through `/auth/me`.
+- Admin requests include browser credentials and omit an empty bearer header when no token exists.
+- Docker and docs now pair backend `AUTH_COOKIE_ENABLED` with frontend `NEXT_PUBLIC_AUTH_COOKIE_ENABLED`.
+- Explicit CSRF-token/origin-check hardening remains a future security backlog item for cookie-auth admin mutations.

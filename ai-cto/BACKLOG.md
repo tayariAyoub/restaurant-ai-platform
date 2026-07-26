@@ -4,33 +4,33 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 
 ## Top Ten Active
 
-1. Harden frontend admin authentication around HttpOnly cookie support.
-   - Evidence: backend supports optional `AUTH_COOKIE_ENABLED`; frontend login and admin shell still store/read `restaurant_ai_token` from `localStorage`.
-   - Value: reduces token exposure risk before real pilots.
-
-2. Audit and close tenant-isolation gaps across every admin mutation endpoint.
+1. Audit and close tenant-isolation gaps across every admin mutation endpoint.
    - Evidence: many admin endpoints exist for restaurants, categories, menu items, images, loading videos, documents, FAQs, reservations, orders, drivers, and delivery; tenant access is service-level and already tested in parts.
    - Value: protects multi-tenant data and owner trust.
 
-3. Convert production database startup to explicit Alembic-only operation.
+2. Convert production database startup to explicit Alembic-only operation.
    - Evidence: Alembic migrations exist; non-production still has startup schema mutation compatibility; docs say production must run Alembic explicitly.
    - Value: protects production data integrity.
 
-4. Add a production-suitable upload storage path or hard production blocker for local-only uploads.
+3. Add a production-suitable upload storage path or hard production blocker for local-only uploads.
    - Evidence: `STORAGE_PROVIDER` currently supports only `local`; images, documents, and videos are product features.
    - Value: prevents data loss in hosted deployments.
 
-5. Add owner-visible notification status and fallback guidance for orders and reservations.
+4. Add owner-visible notification status and fallback guidance for orders and reservations.
    - Evidence: email notification service logs missing SMTP or send failure but admin UI does not surface notification health.
    - Value: reduces missed order/reservation risk.
 
-6. Strengthen reservation/contact data model and validation.
+5. Strengthen reservation/contact data model and validation.
    - Evidence: `ContactRequest.requested_at` is a string; public reservation payload stores date/time in a loose field.
    - Value: improves data integrity and owner workflow reliability.
 
-7. Add end-to-end smoke coverage for public order, reservation, login, and owner dashboard happy paths.
+6. Add end-to-end smoke coverage for public order, reservation, login, and owner dashboard happy paths.
    - Evidence: backend and frontend unit/component tests exist; no browser E2E suite is present in package scripts.
    - Value: catches integration failures before demos.
+
+7. Add CSRF-specific hardening for cookie-auth admin mutations.
+   - Evidence: RAI-002 makes HttpOnly cookie admin sessions usable from the frontend; backend relies on SameSite/CORS but has no explicit CSRF token or origin-check test suite for admin mutations.
+   - Value: completes the security story for cookie-auth deployments.
 
 8. Improve admin dashboard actionability for first restaurant pilots.
    - Evidence: admin pages and analytics overview exist; README demo flow depends on owner workflow confidence.
@@ -49,6 +49,9 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 - RAI-001: Make the Wise & Ayo premium reservation form submit through the real public reservation API.
   - Completed on branch `autonomous/rai-001-wise-ayo-reservations`.
   - Evidence: `WiseAyoTheme.tsx` now submits to `/restaurants/${restaurant.slug}/reservations`; `WiseAyoTheme.test.tsx` covers success, API failure, and disabled reservations.
+- RAI-002: Support HttpOnly cookie admin sessions in the frontend.
+  - Completed on branch `autonomous/rai-002-cookie-admin-sessions`.
+  - Evidence: `NEXT_PUBLIC_AUTH_COOKIE_ENABLED` controls frontend cookie-session behavior; tests cover login storage, admin shell gating, logout, and `adminRequest` credentials/header behavior.
 
 ## Later
 

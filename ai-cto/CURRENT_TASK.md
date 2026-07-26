@@ -10,7 +10,11 @@ Support HttpOnly cookie admin sessions in the frontend.
 
 ## State
 
-`READY_FOR_REVIEW`
+`APPROVED`
+
+Implementation commit: `54fbcaa` - `Support frontend cookie admin sessions`.
+
+CTO decision: `APPROVED`.
 
 ## Problem
 

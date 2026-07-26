@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-001-wise-ayo-reservations`.
+Branch inspected: `autonomous/rai-002-cookie-admin-sessions`.
 
-Latest implementation commit inspected: `c4ca510` - `Wire Wise Ayo reservations to API`.
+Latest implementation commit inspected: `54fbcaa` - `Support frontend cookie admin sessions`.
 
 ## Repository Evidence
 
@@ -28,8 +28,9 @@ Latest implementation commit inspected: `c4ca510` - `Wire Wise Ayo reservations 
 
 - Admin app routes exist for dashboard, restaurants, users, builder, restaurant edit, design, menu, images, chatbot, orders, reservations, and customers.
 - `AdminShell.tsx` gates admin pages through `/auth/me` and `/admin/restaurants-overview`.
-- Frontend login stores the returned bearer token in `localStorage` under `restaurant_ai_token`.
-- Backend auth also supports optional HttpOnly cookie auth when `AUTH_COOKIE_ENABLED=true`, but bearer-token behavior remains the default.
+- Backend auth supports optional HttpOnly cookie auth when `AUTH_COOKIE_ENABLED=true`, while bearer-token behavior remains available for compatibility.
+- RAI-002 adds frontend support for `NEXT_PUBLIC_AUTH_COOKIE_ENABLED=true`; in that mode login removes stale `restaurant_ai_token`, admin requests include browser credentials, and `AdminShell` allows cookie-only sessions to be validated by `/auth/me`.
+- Bearer/localStorage admin auth remains the default when `NEXT_PUBLIC_AUTH_COOKIE_ENABLED` is not true.
 
 ## Backend Evidence
 
@@ -44,9 +45,10 @@ Latest implementation commit inspected: `c4ca510` - `Wire Wise Ayo reservations 
 ## Testing Evidence
 
 - Backend has tests covering tenant safety, security hardening, auth cookies, rate limits, storage, migrations, admin console, admin restaurants, images, documents, loading video, reliability, and knowledge flows.
-- Frontend has tests covering public restaurant pages, login, RestaurantSite, Wise & Ayo reservations, ChatWidget, admin components, visual builder, menu builder, theme engine, and schema/theme utilities.
-- Validation during RAI-001:
-  - `pnpm.cmd test`: 23 test files, 144 tests passed.
+- Frontend has tests covering public restaurant pages, login, cookie-aware auth helpers, admin API request headers/credentials, AdminShell cookie gating, RestaurantSite, Wise & Ayo reservations, ChatWidget, admin components, visual builder, menu builder, theme engine, and schema/theme utilities.
+- Latest validation during RAI-002:
+  - focused auth tests: 4 test files, 14 tests passed.
+  - `pnpm.cmd test`: 26 test files, 153 tests passed.
   - `python -m pytest`: 163 backend tests passed.
   - `pnpm.cmd build`: Next.js production build passed.
 
@@ -60,7 +62,8 @@ Latest implementation commit inspected: `c4ca510` - `Wire Wise Ayo reservations 
 
 ## Known Current Risks From Evidence
 
-- Admin auth still relies on localStorage bearer tokens in the frontend by default, despite optional backend cookie auth support.
+- Cookie-auth admin sessions are now usable from the frontend, but explicit CSRF-token/origin-check hardening for admin mutations is still future work.
+- Bearer/localStorage admin auth remains available by default for local development and compatibility.
 - Production upload storage is local-only and not suitable for durable multi-tenant hosting.
 - Database migration discipline needs a production-safe path that does not rely on local startup mutation.
 - Legal pages are placeholders and must be operator-reviewed before public launch.

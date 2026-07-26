@@ -1,50 +1,52 @@
 # CTO Review
 
-Task: RAI-001 - Submit Wise & Ayo reservations through the real public API
-Branch: autonomous/rai-001-wise-ayo-reservations
-Implementation commit reviewed: c4ca510
+Task: RAI-002 - Support HttpOnly cookie admin sessions in the frontend
+Branch: autonomous/rai-002-cookie-admin-sessions
+Implementation commit reviewed: 54fbcaa
 Review date: 2026-07-26
 
 Decision: `APPROVED`
 
 ## Review Evidence
 
-- Inspected the committed diff against `origin/ai-production-saas-upgrade`.
-- Changed product code is limited to `frontend/components/public/restaurant/WiseAyoTheme.tsx`.
-- Added focused tests in `frontend/components/public/restaurant/WiseAyoTheme.test.tsx`.
-- Confirmed no backend routes, schemas, database migrations, admin dashboard files, auth code, pricing, legal documents, deployment configuration, or secrets were changed.
-- Confirmed the theme now calls the existing public reservation endpoint:
-  `/restaurants/${restaurant.slug}/reservations`.
-- Confirmed the request payload matches the existing backend `ContactCreate` contract:
-  `name`, `email`, `phone`, `party_size`, `requested_at`, and `message`.
-- Confirmed disabled reservations do not submit and expose an unavailable state.
-- Confirmed failed API submissions show an error and preserve form input instead of faking success.
+- Inspected the committed diff against `origin/autonomous/rai-001-wise-ayo-reservations`.
+- Product code changes are limited to shared frontend auth helpers, API helper behavior, admin login persistence, and `AdminShell` session gating.
+- Environment and documentation updates are limited to the new frontend cookie-auth flag and its pairing with backend `AUTH_COOKIE_ENABLED`.
+- Confirmed no backend auth route, backend dependency, password, role, database, tenant-authorization, pricing, legal, deployment, DNS, or secret behavior changed.
+- Confirmed `adminRequest` preserves bearer `Authorization` when a token exists and omits the header when token is empty.
+- Confirmed all requests now include `credentials: "include"` so same-origin HttpOnly admin cookies can be sent.
+- Confirmed cookie-auth mode removes stale `restaurant_ai_token` instead of storing the compatible login response token.
+- Confirmed `AdminShell` no longer blocks cookie-only sessions before `/auth/me` can validate them.
+- Searched admin frontend code for additional `if (!token)` gates and found no remaining direct token-empty redirect outside `AdminShell`.
 
 ## Validation Reviewed
 
-- Frontend targeted/full test evidence:
-  - `pnpm.cmd test -- WiseAyoTheme.test.tsx`
-  - Passed: 23 test files, 144 tests.
-- Frontend full test evidence:
+- Focused frontend auth test evidence:
+  - `pnpm.cmd exec vitest run lib/auth.test.ts lib/api.test.ts components/admin/AdminShell.test.tsx app/admin/login/page.test.tsx`
+  - Passed: 4 test files, 14 tests.
+- Full frontend test evidence:
   - `pnpm.cmd test`
-  - Passed: 23 test files, 144 tests.
+  - Passed: 26 test files, 153 tests.
 - Backend test evidence:
   - `python -m pytest`
   - Passed: 163 tests.
 - Production build evidence:
   - `pnpm.cmd build`
   - Passed: Next.js production build completed successfully.
+- Whitespace evidence:
+  - `git diff --check`
+  - Passed. Only Windows line-ending normalization warning for `.env.example`.
 
 ## Risk Review
 
-- Security and tenant isolation risk: acceptable. The public request remains scoped by restaurant slug and uses the existing backend enforcement path.
-- Data integrity risk: acceptable for this task. The implementation uses the current loose `requested_at` string contract without widening backend behavior.
-- Authentication/authorization risk: none introduced. Public reservation creation was already an unauthenticated public API.
-- Mobile/accessibility risk: acceptable. The form adds one two-column row that collapses under the existing responsive `.form-row` rule.
-- Regression risk: contained to the Wise & Ayo reservation form.
+- Security posture improves because cookie-auth deployments can avoid browser-readable stored bearer tokens.
+- Bearer compatibility is preserved for local development and existing deployments.
+- Tenant isolation risk is neutral because tenant checks and backend authorization are unchanged.
+- CSRF risk remains a known future consideration for cookie-auth deployments, mitigated partly by SameSite cookie configuration and same-origin `/api` use, but not fully solved by this task.
+- Deployment risk is acceptable because Docker and docs now expose the required frontend build-time flag.
 
 ## Follow-Up Notes
 
-- This does not solve capacity, availability, cancellation, or guest confirmation emails.
-- The broader backlog still needs admin auth hardening and stronger reservation data modeling.
+- The next highest active backlog area is tenant-isolation audit coverage across admin mutation endpoints.
+- Future auth work should consider CSRF-specific protection, refresh/session lifecycle, password reset, MFA, and audit logs.
 - No founder-only action was performed: no merge to `main`, no deployment, no pricing/legal/domain/customer action.
