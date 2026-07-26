@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 
+import request from "@/lib/api";
 import { buildRestaurantJsonLd } from "@/lib/restaurantSeo";
 import type { Category, Restaurant } from "@/lib/types";
 
@@ -179,11 +180,17 @@ export function isWiseAyoTheme(restaurant: Restaurant) {
   return restaurant.slug === WISE_AYO_SLUG || restaurant.theme?.key === WISE_AYO_SLUG || restaurant.homepage_style === WISE_AYO_SLUG;
 }
 
+function parsePartySize(value: string) {
+  const match = value.match(/\d+/);
+  return match ? Number(match[0]) : null;
+}
+
 export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant }) {
   const rootRef = useRef<HTMLElement | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeMenu, setActiveMenu] = useState("starters");
   const [reservationMessage, setReservationMessage] = useState("");
+  const [reservationSubmitting, setReservationSubmitting] = useState(false);
   const [newsletterPlaceholder, setNewsletterPlaceholder] = useState("Enter your email");
   const [dateMin, setDateMin] = useState("");
   const structuredData = buildRestaurantJsonLd(restaurant);
@@ -191,6 +198,8 @@ export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant })
   const displayedMenuSections = menuSections.length > 0 ? menuSections : fallbackMenuSections;
   const contact = restaurantContact(restaurant);
   const heroImage = restaurant.hero_image || HERO_IMAGE;
+  const reservationsEnabled = restaurant.reservations_enabled !== false;
+  const reservationControlsDisabled = reservationSubmitting || !reservationsEnabled;
 
   useEffect(() => {
     if (!displayedMenuSections.some((section) => section.id === activeMenu)) {
@@ -381,13 +390,47 @@ export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant })
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  function handleReservation(event: FormEvent<HTMLFormElement>) {
+  async function handleReservation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!reservationsEnabled || reservationSubmitting) return;
+
     const form = event.currentTarget;
     const data = new FormData(form);
     const name = String(data.get("name") || "").trim();
-    setReservationMessage(`Thank you${name ? `, ${name}` : ""} — we've received your request. A confirmation will follow by email or text.`);
-    form.reset();
+    const email = String(data.get("email") || "").trim();
+    const phone = String(data.get("phone") || "").trim();
+    const date = String(data.get("date") || "").trim();
+    const time = String(data.get("time") || "").trim();
+    const guests = String(data.get("guests") || "").trim();
+    const seat = String(data.get("seat") || "").trim();
+    const notes = String(data.get("notes") || "").trim();
+    const message = [
+      seat ? `Seating preference: ${seat}` : "",
+      notes ? `Special requests: ${notes}` : "",
+    ].filter(Boolean).join("\n");
+
+    setReservationSubmitting(true);
+    setReservationMessage("Sending your reservation request...");
+
+    try {
+      await request(`/restaurants/${restaurant.slug}/reservations`, {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          email,
+          phone,
+          party_size: parsePartySize(guests),
+          requested_at: [date, time].filter(Boolean).join(" "),
+          message,
+        }),
+      });
+      form.reset();
+      setReservationMessage(`Thank you${name ? `, ${name}` : ""} - we've received your request. A confirmation will follow by email or text.`);
+    } catch (error) {
+      setReservationMessage(error instanceof Error ? error.message : "Reservation request could not be sent. Please call the restaurant.");
+    } finally {
+      setReservationSubmitting(false);
+    }
   }
 
   function handleNewsletter(event: FormEvent<HTMLFormElement>) {
@@ -657,11 +700,11 @@ export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant })
               <div className="form-row">
                 <div className="form-field">
                   <label htmlFor="rDate">Date</label>
-                  <input type="date" id="rDate" name="date" min={dateMin} required />
+                  <input type="date" id="rDate" name="date" min={dateMin} required disabled={reservationControlsDisabled} />
                 </div>
                 <div className="form-field">
                   <label htmlFor="rTime">Time</label>
-                  <select id="rTime" name="time" required defaultValue="">
+                  <select id="rTime" name="time" required defaultValue="" disabled={reservationControlsDisabled}>
                     <option value="">Select time</option>
                     <option>5:00 PM</option>
                     <option>6:00 PM</option>
@@ -675,11 +718,11 @@ export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant })
               <div className="form-row">
                 <div className="form-field">
                   <label htmlFor="rName">Full Name</label>
-                  <input type="text" id="rName" name="name" placeholder="Your name" required />
+                  <input type="text" id="rName" name="name" placeholder="Your name" required disabled={reservationControlsDisabled} />
                 </div>
                 <div className="form-field">
                   <label htmlFor="rGuests">Guests</label>
-                  <select id="rGuests" name="guests" required defaultValue="">
+                  <select id="rGuests" name="guests" required defaultValue="" disabled={reservationControlsDisabled}>
                     <option value="">How many?</option>
                     <option>1</option>
                     <option>2</option>
@@ -691,19 +734,34 @@ export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant })
                   </select>
                 </div>
               </div>
+              <div className="form-row">
+                <div className="form-field">
+                  <label htmlFor="rEmail">Email</label>
+                  <input type="email" id="rEmail" name="email" placeholder="you@example.com" autoComplete="email" required disabled={reservationControlsDisabled} />
+                </div>
+                <div className="form-field">
+                  <label htmlFor="rPhone">Phone</label>
+                  <input type="tel" id="rPhone" name="phone" placeholder="(555) 012-3456" autoComplete="tel" disabled={reservationControlsDisabled} />
+                </div>
+              </div>
               <div className="form-field">
                 <label>Seating Preference</label>
                 <div className="seating">
-                  <label><input type="radio" name="seat" value="Indoor" defaultChecked /><span>Indoor</span></label>
-                  <label><input type="radio" name="seat" value="Outdoor" /><span>Outdoor</span></label>
-                  <label><input type="radio" name="seat" value="Bar" /><span>Bar</span></label>
+                  <label><input type="radio" name="seat" value="Indoor" defaultChecked disabled={reservationControlsDisabled} /><span>Indoor</span></label>
+                  <label><input type="radio" name="seat" value="Outdoor" disabled={reservationControlsDisabled} /><span>Outdoor</span></label>
+                  <label><input type="radio" name="seat" value="Bar" disabled={reservationControlsDisabled} /><span>Bar</span></label>
                 </div>
               </div>
               <div className="form-field">
                 <label htmlFor="rNotes">Special Requests</label>
-                <textarea id="rNotes" name="notes" placeholder="Dietary preferences, celebrations, accessibility needs…" />
+                <textarea id="rNotes" name="notes" placeholder="Dietary preferences, celebrations, accessibility needs…" disabled={reservationControlsDisabled} />
               </div>
-              <button type="submit" className="btn btn-fill full-width">Confirm Reservation</button>
+              <button type="submit" className="btn btn-fill full-width" disabled={reservationControlsDisabled}>
+                {reservationsEnabled ? (reservationSubmitting ? "Sending..." : "Confirm Reservation") : "Reservations Unavailable"}
+              </button>
+              {!reservationsEnabled ? (
+                <p className="form-msg unavailable" role="status">Reservations are currently unavailable. Please contact the restaurant directly.</p>
+              ) : null}
               <p className="form-msg" role="status">{reservationMessage}</p>
             </form>
           </div>
@@ -906,6 +964,8 @@ const wiseAyoCss = String.raw`
 }
 .wise-ayo-theme .btn-fill{background:var(--ember);color:#fff;border-color:var(--ember)}
 .wise-ayo-theme .btn-fill:hover{background:var(--gold);border-color:var(--gold)}
+.wise-ayo-theme .btn:disabled{cursor:not-allowed;opacity:.58}
+.wise-ayo-theme .btn:disabled:hover{background:var(--ember);border-color:var(--ember)}
 .wise-ayo-theme .btn:focus-visible,.wise-ayo-theme a:focus-visible,.wise-ayo-theme input:focus-visible,.wise-ayo-theme select:focus-visible,.wise-ayo-theme textarea:focus-visible,.wise-ayo-theme button:focus-visible{
   outline:2px solid var(--gold);outline-offset:3px;
 }
@@ -1105,6 +1165,7 @@ const wiseAyoCss = String.raw`
   font-family:var(--sans);font-size:.95rem;font-weight:300;padding:.95rem 1.1rem;transition:.3s;
 }
 .wise-ayo-theme .form-field input:focus,.wise-ayo-theme .form-field select:focus,.wise-ayo-theme .form-field textarea:focus{border-color:var(--gold);background:var(--smoke-3)}
+.wise-ayo-theme .form-field input:disabled,.wise-ayo-theme .form-field select:disabled,.wise-ayo-theme .form-field textarea:disabled{cursor:not-allowed;opacity:.62}
 .wise-ayo-theme .form-field textarea{resize:vertical;min-height:100px}
 .wise-ayo-theme .form-row{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
 .wise-ayo-theme .seating{display:flex;gap:.6rem;flex-wrap:wrap}
@@ -1119,6 +1180,7 @@ const wiseAyoCss = String.raw`
 .wise-ayo-theme .policy li{padding:.7rem 0 .7rem 1.6rem;position:relative;color:var(--ash);font-size:.92rem;border-bottom:1px solid var(--line-soft)}
 .wise-ayo-theme .policy li::before{content:"";position:absolute;left:0;top:1.15rem;width:6px;height:6px;background:var(--ember);border-radius:50%}
 .wise-ayo-theme .form-msg{margin-top:1rem;font-size:.9rem;color:var(--gold);min-height:1.2rem}
+.wise-ayo-theme .form-msg.unavailable{color:var(--ember)}
 .wise-ayo-theme .full-width{width:100%}
 .wise-ayo-theme .visit-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(2.5rem,6vw,5rem)}
 .wise-ayo-theme .info-block{margin-bottom:2rem}
