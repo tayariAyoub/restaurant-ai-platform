@@ -4,45 +4,45 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 
 ## Top Ten Active
 
-1. Add a production-suitable upload storage path or hard production blocker for local-only uploads.
-   - Evidence: `STORAGE_PROVIDER` currently supports only `local`; images, documents, and videos are product features.
-   - Value: prevents data loss in hosted deployments.
-
-2. Add owner-visible notification status and fallback guidance for orders and reservations.
+1. Add owner-visible notification status and fallback guidance for orders and reservations.
    - Evidence: email notification service logs missing SMTP or send failure but admin UI does not surface notification health.
    - Value: reduces missed order/reservation risk.
 
-3. Strengthen reservation/contact data model and validation.
+2. Strengthen reservation/contact data model and validation.
    - Evidence: `ContactRequest.requested_at` is a string; public reservation payload stores date/time in a loose field.
    - Value: improves data integrity and owner workflow reliability.
 
-4. Add end-to-end smoke coverage for public order, reservation, login, and owner dashboard happy paths.
+3. Add end-to-end smoke coverage for public order, reservation, login, and owner dashboard happy paths.
    - Evidence: backend and frontend unit/component tests exist; no browser E2E suite is present in package scripts.
    - Value: catches integration failures before demos.
 
-5. Add CSRF-specific hardening for cookie-auth admin mutations.
+4. Add CSRF-specific hardening for cookie-auth admin mutations.
    - Evidence: RAI-002 makes HttpOnly cookie admin sessions usable from the frontend; backend relies on SameSite/CORS but has no explicit CSRF token or origin-check test suite for admin mutations.
    - Value: completes the security story for cookie-auth deployments.
 
-6. Improve admin dashboard actionability for first restaurant pilots.
+5. Improve admin dashboard actionability for first restaurant pilots.
    - Evidence: admin pages and analytics overview exist; README demo flow depends on owner workflow confidence.
    - Value: helps owners understand what to do next.
 
-7. Define production legal/operator content handoff and configuration boundaries.
+6. Define production legal/operator content handoff and configuration boundaries.
    - Evidence: German Impressum/Datenschutz placeholder pages exist and docs warn legal content must be adapted.
    - Value: avoids presenting placeholder legal content as launch-ready.
 
-8. Add a stricter production Content Security Policy.
+7. Add a stricter production Content Security Policy.
    - Evidence: `docs/PRODUCTION_READINESS.md` says strict Content Security Policy is not implemented yet.
    - Value: improves browser-side production security before public pilots.
 
-9. Add backup/restore documentation and automated restore verification.
+8. Add backup/restore documentation and automated restore verification.
     - Evidence: production readiness docs mention deployment gaps, but backup/restore drills are not implemented or tested.
     - Value: improves recoverability for real operators.
 
-10. Improve mobile accessibility checks for public routes and admin workflows.
+9. Improve mobile accessibility checks for public routes and admin workflows.
     - Evidence: responsive/component tests exist, but no dedicated accessibility workflow is documented in package scripts.
     - Value: reduces customer conversion and owner-dashboard usability risk on phones.
+
+10. Implement durable S3-compatible upload storage.
+    - Evidence: RAI-005 blocks production with `STORAGE_PROVIDER=local`; no durable upload provider exists yet.
+    - Value: enables safe production use of images, videos, and AI knowledge documents.
 
 ## Completed
 
@@ -58,6 +58,9 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 - RAI-004: Make startup database mutation explicitly local-only and directly tested.
   - Completed on branch `autonomous/rai-004-alembic-startup-safety`.
   - Evidence: `AUTO_MIGRATE_ON_STARTUP` now defaults to disabled when unset; backend tests prove production and disabled startup paths do not call schema creation or the legacy bridge.
+- RAI-005: Block production startup when upload storage is local-only.
+  - Completed on branch `autonomous/rai-005-production-storage-blocker`.
+  - Evidence: production config now rejects `STORAGE_PROVIDER=local`; local/demo storage remains allowed outside production and storage tests still pass.
 
 ## Later
 

@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-004-alembic-startup-safety`.
+Branch inspected: `autonomous/rai-005-production-storage-blocker`.
 
-Latest implementation commit inspected: `359ad76` - `Make startup database mutation opt-in`.
+Latest implementation commit inspected: `19e974b` - `Block production local upload storage`.
 
 ## Repository Evidence
 
@@ -41,6 +41,7 @@ Latest implementation commit inspected: `359ad76` - `Make startup database mutat
 - Tenant access is enforced through `get_restaurant_for_user` and role checks in backend services.
 - RAI-003 adds consolidated tenant-safety evidence for media and document admin edges: image upload, nested image delete, loading video upload/delete, and document upload/listing.
 - RAI-004 makes legacy startup schema mutation explicit local/demo opt-in and directly tests that production/disabled startup paths do not call schema creation or the legacy bridge.
+- RAI-005 blocks production configuration when upload storage remains local-only.
 - Email notifications for public orders and reservation/contact requests exist in `backend/app/services/notifications.py`.
 - Upload storage is currently local-only through `StorageService` and `STORAGE_PROVIDER=local`.
 
@@ -48,17 +49,17 @@ Latest implementation commit inspected: `359ad76` - `Make startup database mutat
 
 - Backend has tests covering tenant safety, security hardening, auth cookies, rate limits, storage, migrations, admin console, admin restaurants, images, documents, loading video, reliability, and knowledge flows.
 - Frontend has tests covering public restaurant pages, login, cookie-aware auth helpers, admin API request headers/credentials, AdminShell cookie gating, RestaurantSite, Wise & Ayo reservations, ChatWidget, admin components, visual builder, menu builder, theme engine, and schema/theme utilities.
-- Latest validation during RAI-004:
-  - focused startup/config/migration backend tests: 36 tests passed.
-  - `python -m pytest`: 172 backend tests passed.
-- Current frontend baseline from RAI-002, with no frontend changes in RAI-003 or RAI-004:
+- Latest validation during RAI-005:
+  - focused config/storage backend tests: 37 tests passed.
+  - `python -m pytest`: 174 backend tests passed.
+- Current frontend baseline from RAI-002, with no frontend changes in RAI-003, RAI-004, or RAI-005:
   - `pnpm.cmd test`: 26 test files, 153 tests passed.
   - `pnpm.cmd build`: Next.js production build passed.
 
 ## Production Readiness Evidence
 
 - `docs/PRODUCTION_READINESS.md` documents production environment variables, CORS, security headers, auth/rate limiting, OpenAI setup, database migrations, local storage limitations, and deployment gaps.
-- Production configuration validation rejects weak/demo JWT secrets, unsafe cookie settings, SQLite production databases, local/demo seed data, and startup schema mutation.
+- Production configuration validation rejects weak/demo JWT secrets, unsafe cookie settings, SQLite production databases, local/demo seed data, startup schema mutation, and local-only upload storage.
 - The backend still has a legacy startup migration bridge for local/demo usage, but it now requires explicit `AUTO_MIGRATE_ON_STARTUP=true` outside production.
 - Strict Content Security Policy is explicitly not implemented yet.
 - Storage provider support is local-only.
@@ -67,7 +68,7 @@ Latest implementation commit inspected: `359ad76` - `Make startup database mutat
 
 - Cookie-auth admin sessions are now usable from the frontend, but explicit CSRF-token/origin-check hardening for admin mutations is still future work.
 - Bearer/localStorage admin auth remains available by default for local development and compatibility.
-- Production upload storage is local-only and not suitable for durable multi-tenant hosting.
+- Production upload storage is blocked while only local storage exists; a durable provider is still required before real hosted upload use.
 - Database migration discipline is Alembic-based, but backup/restore drills and practiced production migration runbooks are still missing.
 - Legal pages are placeholders and must be operator-reviewed before public launch.
 - Real production deployment details, backups, monitoring, and incident procedures are not yet implemented in code.

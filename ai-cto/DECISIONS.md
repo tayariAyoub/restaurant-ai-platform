@@ -103,3 +103,21 @@ Consequences:
 - After CTO approval and successful validation, Codex may integrate the approved task branch into `autonomous-integration` using a normal fast-forward or non-force merge.
 - Tasks with CTO status `REJECTED`, `BLOCKED`, or `READY_FOR_REVIEW` must not be integrated.
 - Integration into `autonomous-integration` does not authorize merging into `main`, merging into `ai-production-saas-upgrade`, deployment, or any founder-only action.
+
+## 2026-07-26 - Block Production Local Upload Storage
+
+Decision: Approve RAI-005 on `autonomous/rai-005-production-storage-blocker`.
+
+Reasoning:
+
+- Restaurant images, loading videos, and AI knowledge documents are product data.
+- The codebase currently implements only local filesystem upload storage and serves it from `/uploads`.
+- Local filesystem upload storage is acceptable for local demos but unsafe for production container replacement, redeployments, or multi-instance hosting.
+- Since no real durable provider exists yet, production should fail loudly instead of pretending local uploads are safe.
+
+Consequences:
+
+- `APP_ENV=production` with `STORAGE_PROVIDER=local` is now a configuration error.
+- Local/demo environments can still use `STORAGE_PROVIDER=local`.
+- Unsupported storage providers remain rejected until implemented.
+- Production upload readiness now requires a future durable storage provider task before real hosted upload use.

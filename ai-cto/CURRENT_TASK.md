@@ -10,7 +10,11 @@ Block production startup when upload storage is local-only.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`APPROVED`
+
+Implementation commit: `19e974b` - `Block production local upload storage`.
+
+CTO decision: `APPROVED`.
 
 ## Problem
 
