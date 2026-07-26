@@ -83,3 +83,23 @@ Consequences:
 - Production remains blocked from legacy startup schema mutation even if the flag is true.
 - Docker Compose fallbacks no longer enable demo seeding or legacy startup mutation when no `.env` exists; `.env.example` remains the intentional local demo opt-in path.
 - Alembic remains the production migration path; backup/restore drills and production migration runbook practice remain future work.
+
+## 2026-07-26 - Establish Autonomous Integration Branch
+
+Decision: Create `autonomous-integration` from the latest approved RAI-004 commit and make it the permanent base branch for autonomous development.
+
+Reasoning:
+
+- The approved RAI-001 through RAI-004 task branches are stacked historically, which preserves useful evidence but is not a safe long-term branch strategy.
+- Future autonomous tasks need a stable integration base so each task branch starts from the latest approved autonomous state instead of from the previous task branch.
+- Integrating approved task branches into `autonomous-integration` allows continuous autonomous progress without authorizing merges into `main` or `ai-production-saas-upgrade`.
+
+Consequences:
+
+- Existing approved branches remain preserved and must not be rewritten, rebased, force-pushed, deleted, or recreated.
+- Future task branches must start from the latest approved commit on `autonomous-integration`.
+- Future task branches must use `autonomous/<task-id>-<short-name>`.
+- Creating a new task branch from the previous task branch is prohibited.
+- After CTO approval and successful validation, Codex may integrate the approved task branch into `autonomous-integration` using a normal fast-forward or non-force merge.
+- Tasks with CTO status `REJECTED`, `BLOCKED`, or `READY_FOR_REVIEW` must not be integrated.
+- Integration into `autonomous-integration` does not authorize merging into `main`, merging into `ai-production-saas-upgrade`, deployment, or any founder-only action.

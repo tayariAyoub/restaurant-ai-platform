@@ -13,6 +13,8 @@
     "number": 4,
     "attempt": 1,
     "max_attempts": 3,
+    "base_branch": "autonomous-integration",
+    "integration_branch": "autonomous-integration",
     "current_task": "RAI-004",
     "task_branch": "autonomous/rai-004-alembic-startup-safety"
   },
@@ -37,7 +39,7 @@
   },
   "last_repository_inspection": {
     "date": "2026-07-26",
-    "branch": "autonomous/rai-004-alembic-startup-safety",
-    "commit": "359ad76"
+    "branch": "autonomous-integration",
+    "commit": "f620988"
   }
 }

@@ -39,14 +39,14 @@ Build RestaurantAI into a reliable, premium, production-ready, and sellable mult
 1. ChatGPT CTO inspects the current project.
 2. CTO selects exactly one highest-value task.
 3. CTO writes `CURRENT_TASK.md`.
-4. Codex implements the task on a dedicated branch.
+4. Codex implements the task on a dedicated branch created from `autonomous-integration`.
 5. Codex adds tests and runs all relevant validation.
 6. Codex writes `IMPLEMENTATION_REPORT.md`.
 7. CTO independently reviews the real Git diff and test evidence.
 8. CTO writes `APPROVED` or `REJECTED` in `CTO_REVIEW.md`.
 9. When rejected, Codex fixes only the blocking issues.
 10. Maximum three implementation attempts.
-11. When approved, update the backlog and prepare the next cycle.
+11. When approved, update the backlog, integrate the approved task branch into `autonomous-integration`, and prepare the next cycle.
 
 ## State Machine
 
@@ -66,4 +66,16 @@ If state and files contradict each other, the safest interpretation wins: do not
 
 The protected working branch is `ai-production-saas-upgrade`, as documented in `CONTRIBUTING.md` and `docs/GITHUB_WORKFLOW.md`.
 
-Codex implementation work must happen on a dedicated task branch unless Ayoub explicitly instructs otherwise. Do not merge to `main` or deploy without Ayoub's explicit approval.
+`autonomous-integration` is the permanent base branch for autonomous development. Existing approved autonomous task branches RAI-001 through RAI-004 remain stacked historically and must be preserved.
+
+Future autonomous task rules:
+
+- Every new task branch starts from the latest approved commit on `autonomous-integration`.
+- Task branch names use `autonomous/<task-id>-<short-name>`.
+- Codex must never create a new task branch from the previous task branch.
+- After CTO approval and successful validation, Codex may integrate the approved task branch into `autonomous-integration` with a normal fast-forward or non-force merge.
+- Integration into `autonomous-integration` does not authorize merging into `main` or `ai-production-saas-upgrade`.
+- Never integrate a task with CTO status `REJECTED`, `BLOCKED`, or `READY_FOR_REVIEW`.
+- After integration, verify the approved commits exist on `autonomous-integration`, the task branch remains preserved, the working tree is clean, and the remote integration branch is updated.
+
+Codex implementation work must happen on a dedicated task branch unless Ayoub explicitly instructs otherwise. Do not merge to `main`, merge to `ai-production-saas-upgrade`, or deploy without Ayoub's explicit approval.
