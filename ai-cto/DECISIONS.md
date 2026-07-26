@@ -235,3 +235,23 @@ Consequences:
 - Remaining lint warnings become visible backlog, not hidden release blockers.
 - The product remains `NOT_READY_FOR_PILOT` because Docker startup verification, durable storage, and legal/operator handoff remain open.
 - The next autonomous task should prioritize isolated Docker demo startup verification.
+
+## 2026-07-26 - Verify Local Docker Demo Startup
+
+Decision: Approve RAI-012 on `autonomous/rai-012-docker-demo-startup-smoke`.
+
+Reasoning:
+
+- A first restaurant-owner demo needs a repeatable way to start the local product, seed demo data, serve the public restaurant website, and sign into admin.
+- The documented Docker path had been corrected in RAI-010 but not live-verified.
+- The isolated smoke used a unique Compose project name, verified `.env.example` demo flags, built and started backend/frontend/database containers, checked health/readiness, public restaurant API, frontend route, admin login, and cleaned up throwaway volumes.
+- The first smoke exposed that local startup schema creation did not create/stamp `alembic_version`, so `/health/ready` returned a warning even though the local demo was usable.
+- The narrow accepted fix stamps the Alembic head only after the explicit non-production legacy startup schema bridge succeeds.
+
+Consequences:
+
+- The Docker demo startup blocker is closed.
+- Local/demo startup readiness now reports Alembic revision `20260629_0002` after the explicit startup schema bridge prepares the database.
+- Production remains blocked from automatic startup schema mutation and stamping by existing config validation and `should_run_legacy_startup_migrations`.
+- The product remains `NOT_READY_FOR_PILOT` because durable production upload storage and real operator/legal readiness remain unresolved.
+- The next highest safe blocker is durable upload storage or a founder-approved formal scope-out before hosted pilot use.

@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-011-frontend-lint-gate`.
+Branch inspected: `autonomous/rai-012-docker-demo-startup-smoke`.
 
-Latest implementation commit inspected: `3209158` - `Restore frontend lint gate`.
+Latest implementation commit inspected: `0ca4149` - `Verify Docker demo startup`.
 
 Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
@@ -72,12 +72,18 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - Production configuration validation rejects weak/demo JWT secrets, unsafe cookie settings, SQLite production databases, local/demo seed data, startup schema mutation, and local-only upload storage.
 - The backend still has a legacy startup migration bridge for local/demo usage, but it requires explicit `AUTO_MIGRATE_ON_STARTUP=true` outside production.
 - RAI-010 corrected README local Docker demo instructions so users copy `.env.example` to `.env`; raw Compose fallback values do not seed demo data or auto-create schema.
+- RAI-012 verified the documented local Docker demo startup path in an isolated Compose project:
+  - Docker `29.5.3` and Compose `v5.1.4` were available after starting Docker Desktop;
+  - `docker compose --project-name restaurantai-rai012-smoke --env-file .env.example up --build -d` started `db`, `backend`, and `frontend`;
+  - `/health/ready` returned `status: ok` with Alembic revision `20260629_0002`;
+  - the public Bella Napoli API, frontend restaurant page, and demo admin login worked;
+  - throwaway smoke containers, network, and volumes were removed, while default local volumes stayed untouched.
+- The explicit local/demo startup schema bridge now stamps the Alembic head after schema preparation succeeds so local Docker readiness reports the real migration baseline.
 - Strict Content Security Policy is explicitly not implemented yet.
 - Storage provider support is local-only and production correctly rejects it.
 
 ## Known Current Risks From Evidence
 
-- Docker/local demo startup still needs an isolated live startup smoke after the README correction.
 - Legal pages are placeholders and must be operator-reviewed before any public real-restaurant launch.
 - Production upload storage is blocked while only local storage exists; a durable provider is still required before real hosted upload use.
 - Lint now passes, but warnings remain for image optimization, unused variables, set-state-in-effect, and exhaustive dependencies.

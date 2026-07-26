@@ -221,4 +221,4 @@ Result: passed.
 
 ## Implementation Commit
 
-This report is included in the implementation commit for RAI-012. The final commit hash will be recorded after commit and CTO review.
+Implementation commit: `0ca4149` - `Verify Docker demo startup`.

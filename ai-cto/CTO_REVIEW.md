@@ -1,10 +1,10 @@
 # CTO Review
 
-Task: RAI-011 - Restore a real frontend lint quality gate
+Task: RAI-012 - Verify the documented Docker demo startup path
 
-Branch: `autonomous/rai-011-frontend-lint-gate`
+Branch: `autonomous/rai-012-docker-demo-startup-smoke`
 
-Implementation commit reviewed: `3209158`
+Implementation commit reviewed: `0ca4149`
 
 Review date: 2026-07-26
 
@@ -14,78 +14,66 @@ Product readiness verdict after this task: `NOT_READY_FOR_PILOT`
 
 ## Review Evidence
 
-- Inspected the committed diff against `7825cb5` on `autonomous-integration`.
-- Confirmed `frontend/package.json` no longer uses `next lint`; it now runs `eslint .`.
-- Confirmed ESLint packages were added instead of downgrading Next.js or restoring obsolete behavior.
-- Confirmed `frontend/eslint.config.mjs` uses `eslint-config-next/core-web-vitals` and `eslint-config-next/typescript`.
-- Confirmed lint ignores are limited to generated/build/cache outputs: `.next`, `build`, `coverage`, `out`, and `next-env.d.ts`.
-- Confirmed application source directories such as `app`, `components`, and `lib` remain covered.
-- Confirmed CI now runs `pnpm run lint` before frontend tests/build.
-- Confirmed no backend code, API contracts, auth behavior, tenant isolation, schemas, migrations, legal content, pricing, domains, deployment, or production secrets changed.
-- Confirmed source fixes were narrow: JSX text entities, dynamic renderer `createElement`, effect/declaration ordering, and config default export cleanup.
+- Inspected the committed diff against `autonomous-integration`.
+- Confirmed the Docker smoke used the isolated Compose project name `restaurantai-rai012-smoke`.
+- Confirmed the smoke did not use or remove the default `restaurant-ai-platform_*` volumes.
+- Confirmed the smoke built and started `db`, `backend`, and `frontend`.
+- Confirmed `/health` returned `status: ok`.
+- Confirmed `/health/ready` now returns `status: ok` with Alembic revision `20260629_0002`.
+- Confirmed the public restaurant API returned seeded Bella Napoli data with `3` categories.
+- Confirmed the frontend `/restaurants/bella-napoli` route returned HTTP `200`.
+- Confirmed admin demo login returned a bearer access token.
+- Confirmed smoke containers, network, and throwaway volumes were removed with `docker compose --project-name restaurantai-rai012-smoke ... down -v`.
 
-## Rule And Suppression Review
+## Code Review
 
-- No blanket application-source ignore was introduced.
-- No mass `eslint-disable` comments were introduced.
-- No lint command no-op or always-success replacement was introduced.
-- `react-hooks/set-state-in-effect` was lowered from error to warning. CTO accepts this for initial lint adoption because the warnings remain visible in local and CI output, and fixing all existing client-side data-loading/local-storage effects would be a broader UI/data-flow refactor than RAI-011 allowed.
-- Core hooks coverage remains active, including `react-hooks/exhaustive-deps` warnings and the broader Next/React/TypeScript lint baseline.
+- `backend/app/main.py` now calls `stamp_database_head()` only after the explicit local/demo startup schema path succeeds.
+- `backend/app/services/migrations.py` adds a small Alembic config helper and a `stamp_database_head()` wrapper around `alembic.command.stamp(..., "head")`.
+- The production-disabled path remains guarded by `should_run_legacy_startup_migrations(settings)`, so production still skips startup schema mutation and stamping.
+- No route paths, API payloads, auth behavior, tenant isolation checks, frontend UI, admin dashboard, pricing, legal content, deployment settings, or production secrets changed.
 
 ## Validation Reviewed
 
-Install and dependency health:
+Docker and Compose:
 
-- `pnpm.cmd install --frozen-lockfile`
-- Passed.
-- `pnpm.cmd peers check`
-- Passed with no peer issues.
-- Next.js: `v16.2.9`.
-- ESLint: `v9.39.5`.
-- `eslint-config-next`: `16.2.9`.
+- `docker --version`: `Docker version 29.5.3, build d1c06ef`.
+- `docker compose version`: `Docker Compose version v5.1.4`.
+- `docker compose --project-name restaurantai-rai012-smoke --env-file .env.example config`: passed and showed demo seed/startup migration flags enabled for the isolated local demo.
+- `docker compose --project-name restaurantai-rai012-smoke --env-file .env.example up --build -d`: passed.
 
-Frontend lint:
+Runtime smoke:
 
-- `pnpm.cmd lint`
-- Passed: `0 errors`, `71 warnings`.
+- `/health`: passed.
+- `/health/ready`: passed with current and expected revision `20260629_0002`.
+- `/api/restaurants/bella-napoli`: passed.
+- `/restaurants/bella-napoli`: passed with HTTP `200`.
+- `/api/auth/login` with `.env.example` demo admin credentials: passed.
 
-Frontend tests:
+Backend tests:
 
-- `pnpm.cmd test`
-- Passed: `27 files`, `156 tests`.
-
-TypeScript:
-
-- `pnpm.cmd exec tsc --noEmit`
-- Passed.
-
-Production build:
-
-- `pnpm.cmd build`
-- Passed and generated `16/16` static pages.
+- `python -m pytest tests/test_reliability.py tests/test_alembic_migrations.py`: passed, `13 passed`, `123 warnings`.
+- `python -m pytest`: passed, `199 passed`, `933 warnings`.
 
 Housekeeping:
 
-- `git diff --check`
-- Passed.
-- `python -m json.tool ai-cto/RUN_STATE.json`
-- Passed.
+- `git diff --check`: passed.
+- `python -m json.tool ai-cto/RUN_STATE.json`: passed.
 
-Backend:
+Frontend tests/build:
 
-- Not required. No backend or shared backend operational files changed.
+- Not required as standalone commands because RAI-012 changed backend startup/migration behavior and CTO evidence files only.
+- The Docker smoke did exercise the production-built frontend container and public restaurant route.
 
 ## Risk Review
 
-This task closes the highest safe RAI-010 blocker: the frontend lint quality gate is no longer broken. CI will now catch ESLint errors before tests/build.
+The main risk is that Alembic stamping can hide drift if misused. CTO accepts this implementation because the stamp is only reached through the already-explicit non-production legacy startup path and only after the local schema bridge succeeds. Production remains blocked from automatic startup migration by config validation and by `should_run_legacy_startup_migrations`.
 
-The product is still not ready for pilot because remaining RAI-010 blockers are still open: verified Docker demo startup, durable production upload storage, and founder/operator legal content. The next autonomous task should prioritize verified Docker demo startup because it can be tested safely without paid infrastructure.
+This task closes the Docker demo startup blocker from RAI-010. The product is still not pilot-ready because durable production upload storage and real operator/legal readiness remain unresolved.
 
 ## Follow-Up Required
 
-- Start RAI-012 from updated `autonomous-integration`.
-- Prioritize isolated Docker demo startup verification.
-- Keep remaining lint warnings as visible backlog, especially image optimization, unused variables, effect state updates, and exhaustive dependencies.
+- Integrate RAI-012 into `autonomous-integration`.
+- Preserve the RAI-012 task branch for founder review.
 - Do not merge into `main` or `ai-production-saas-upgrade`.
 - Do not deploy.
-- Preserve the RAI-011 task branch for founder review.
+- Next highest safe blocker: durable upload storage decision/implementation or a founder-approved formal scope-out before real hosted pilot.

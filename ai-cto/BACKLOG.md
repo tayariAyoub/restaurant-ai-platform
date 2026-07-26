@@ -6,45 +6,45 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
 ## Top Ten Active
 
-1. Add an isolated Docker startup smoke for the documented local demo path.
-   - Evidence: RAI-010 confirmed `docker compose config` passes and README now requires `.env.example`, but live startup/health/schema/seed verification was not run to avoid mutating volumes.
-   - Value: prevents demo-day startup failure.
-
-2. Implement durable S3-compatible upload storage or formally scope uploads out of the first pilot.
+1. Implement durable S3-compatible upload storage or formally scope uploads out of the first pilot.
    - Evidence: `backend/app/services/storage.py` supports only local storage and production config rejects `STORAGE_PROVIDER=local`.
    - Value: prevents production image/video/document loss.
 
-3. Define production legal/operator content handoff and approval tracking.
+2. Define production legal/operator content handoff and approval tracking.
    - Evidence: German Impressum/Datenschutz pages are placeholders and explicitly require operator/legal adaptation before public launch.
    - Value: avoids presenting placeholder legal content as launch-ready.
 
-4. Add browser E2E smoke coverage for critical public and admin UI paths.
+3. Add browser E2E smoke coverage for critical public and admin UI paths.
    - Evidence: RAI-009 added backend route-level smoke coverage; RAI-010 confirmed no Playwright/Cypress/browser E2E script exists.
    - Value: catches UI integration failures that backend/component tests cannot see.
 
-5. Add notification delivery audit trail or test-email action.
+4. Add notification delivery audit trail or test-email action.
    - Evidence: RAI-006 shows notification config health, but RAI-010 confirmed no owner-visible delivery history or test-send action exists.
    - Value: helps operators verify alerts before accepting real public requests.
 
-6. Add PostgreSQL-aware migration drift verification for pgvector.
+5. Add PostgreSQL-aware migration drift verification for pgvector.
    - Evidence: RAI-010 manual SQLite `alembic check` reported JSON versus `Vector(1536)` for `knowledge_chunks.embedding`.
    - Value: improves migration confidence without hiding dialect-specific differences.
 
-7. Add a stricter production Content Security Policy.
+6. Add a stricter production Content Security Policy.
    - Evidence: `docs/PRODUCTION_READINESS.md` says strict Content Security Policy is not implemented yet.
    - Value: improves browser-side production security before public pilots.
 
-8. Reduce visible lint warning backlog with targeted component tasks.
+7. Reduce visible lint warning backlog with targeted component tasks.
    - Evidence: RAI-011 restored lint with `0 errors` and `71 warnings`, mostly image optimization, unused variables, set-state-in-effect, and exhaustive-deps.
    - Value: improves frontend maintainability without broad formatting churn.
 
-9. Improve admin dashboard actionability for first restaurant pilots.
+8. Improve admin dashboard actionability for first restaurant pilots.
    - Evidence: admin pages and analytics overview exist, but owners still need clearer first-run guidance and operational next steps.
    - Value: helps owners understand what to do next.
 
-10. Perform a German copy, encoding, mobile, and accessibility polish pass.
-    - Evidence: RAI-010 identified minor copy/encoding polish and no dedicated automated accessibility workflow.
-    - Value: improves professionalism after release blockers are closed.
+9. Perform a German copy, encoding, mobile, and accessibility polish pass.
+   - Evidence: RAI-010 identified minor copy/encoding polish and no dedicated automated accessibility workflow.
+   - Value: improves professionalism after release blockers are closed.
+
+10. Add a first-pilot backup, restore, and migration rehearsal checklist.
+   - Evidence: `docs/PRODUCTION_READINESS.md` documents backups and migrations, but RAI-010 still found no practiced backup/restore drill or production runbook evidence.
+   - Value: reduces operational risk before any real restaurant data is accepted.
 
 ## Completed
 
@@ -81,6 +81,9 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - RAI-011: Restore a real frontend lint quality gate.
   - Completed on branch `autonomous/rai-011-frontend-lint-gate`.
   - Evidence: `pnpm.cmd lint` now runs `eslint .` and passes with `0 errors`; CI runs the repaired lint gate before frontend tests/build.
+- RAI-012: Verify the documented Docker demo startup path.
+  - Completed on branch `autonomous/rai-012-docker-demo-startup-smoke`.
+  - Evidence: isolated Compose project `restaurantai-rai012-smoke` built and started backend, frontend, and database; `/health/ready` returned `ok` at Alembic revision `20260629_0002`; Bella Napoli public API/page and demo admin login worked; throwaway volumes were removed while default volumes remained untouched.
 
 ## Later
 
