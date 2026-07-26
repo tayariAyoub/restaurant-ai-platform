@@ -2,108 +2,85 @@
 
 ## Task ID
 
-`RAI-007`
+`RAI-008`
 
 ## Title
 
-Strengthen reservation/contact validation and reservation status integrity.
+Add CSRF origin protection for cookie-auth admin mutations.
 
 ## State
 
-`APPROVED`
-
-Implementation commit: `d2ec0f5` - `Harden reservation contact validation`.
-
-CTO decision: `APPROVED`.
+`READY_FOR_ENGINEERING`
 
 ## Problem
 
-RestaurantAI can receive public reservation/contact requests, but the backend still accepts loose reservation/contact strings and arbitrary admin reservation status values. The frontend guides customers through reasonable forms, yet direct API clients can submit whitespace-only names, overlong text fields, malformed date/time strings, or arbitrary reservation statuses.
+RestaurantAI now supports HttpOnly cookie admin sessions. Cookie sessions reduce JavaScript token exposure, but browser cookies are automatically attached to requests. The backend currently relies on CORS and SameSite cookie settings, yet there is no explicit CSRF/origin check for state-changing admin requests.
 
-For a first restaurant pilot, reservation records must be clean enough for an owner to act on. Bad payloads should fail before they become noisy admin data, while valid current public forms must keep working.
+For production-style cookie auth, admin mutations should reject cross-site requests before they reach tenant-sensitive owner workflows.
 
 ## Repository Evidence
 
-- `backend/app/models.py` stores `ContactRequest.name`, `email`, `phone`, `party_size`, `requested_at`, `message`, and `status`; `requested_at` is a `String(80)` and `status` defaults to `"new"`.
-- `backend/app/schemas.py` defines `ContactCreate` with `name: str`, `email: EmailStr`, optional `phone`, bounded `party_size`, loose `requested_at: str`, and loose `message: str`.
-- `backend/app/schemas.py` defines `ReservationStatusUpdate.status` as a plain string.
-- `backend/app/api/public.py` creates reservation/contact rows from `ContactCreate` and already enforces `reservations_enabled`.
-- `backend/app/services/guest_activity.py` scopes reservation status updates to the owner restaurant, but stores whatever status string it receives.
-- `frontend/components/RestaurantSite.tsx`, `frontend/components/public/restaurant/ImmersiveRestaurantExperience.tsx`, `frontend/components/public/restaurant/ReservationPanel.tsx`, `frontend/components/public/restaurant/WiseAyoTheme.tsx`, and `frontend/app/contact/page.tsx` contain public reservation/contact forms that post the existing payload shape.
-- `frontend/components/admin/RestaurantEditor.tsx` uses the reservation statuses `new`, `confirmed`, `declined`, and `completed`.
-- `backend/tests/test_tenant_safety.py` already covers reservation tenant scoping, disabled-reservation rejection, successful reservation creation, and notifications, but not malformed reservation/contact data or arbitrary status values.
-- Existing Alembic schema stores `requested_at` as a string, so normalized date/time columns would require a migration and are outside this small hardening slice.
+- `backend/app/dependencies.py` reads the bearer token first, then falls back to `settings.auth_cookie_name` when `AUTH_COOKIE_ENABLED=true`.
+- `backend/app/main.py` enables `CORSMiddleware` with `allow_credentials=True` and origins from `cors_origins(settings)`.
+- `backend/app/core/config.py` validates `FRONTEND_ORIGIN`/`FRONTEND_URL`, `AUTH_COOKIE_ENABLED`, `AUTH_COOKIE_SECURE`, and `AUTH_COOKIE_SAMESITE`, but has no CSRF-specific setting or origin enforcement.
+- `frontend/lib/api.ts` sends `credentials: "include"` for requests, including `adminRequest`.
+- Admin mutation routes live under the backend admin router prefix `/admin`, mounted under `settings.api_prefix` in `backend/app/main.py`.
+- Existing tests cover cookie auth behavior in `backend/tests/test_auth_cookies.py` and security headers/rate limits in `backend/tests/test_security_hardening.py`.
+- No repository evidence shows CSRF tokens, Origin/Referer enforcement, or admin mutation CSRF tests.
 
 ## Affected Users
 
-- Restaurant owners reviewing table/contact requests in the admin dashboard.
-- Customers submitting public reservation/contact forms.
-- Ayoub during restaurant demos, because messy or impossible reservation records reduce trust quickly.
+- Restaurant owners using cookie-backed admin sessions.
+- Super admins managing restaurants, users, menus, media, AI knowledge, orders, and reservations.
+- Ayoub during first pilots, because authentication hardening must be credible before real restaurant data is managed.
 
 ## Business Value
 
-This improves the trustworthiness of a core customer conversion path. Clean reservation/contact data makes owner follow-up easier and reduces the risk that API bypasses or bad form input pollute the pilot restaurant's request queue.
+This closes a concrete security gap introduced by enabling browser cookie sessions. It makes cookie auth safer without changing owner workflows, public customer flows, tenant data models, or visual UI.
 
 ## Exact Scope
 
-Implement a small validation hardening slice:
+Implement a small backend CSRF protection slice:
 
-- Normalize public reservation/contact payload strings by trimming whitespace before storage.
-- Require a useful customer name and preserve `EmailStr` email validation.
-- Keep `party_size` within the existing 1 to 100 range.
-- Bound optional public text fields so they fit the existing database columns and do not allow unbounded message bodies:
-  - `phone` must fit the current column and remain optional.
-  - `requested_at` must fit the current column and remain optional for legacy contact compatibility.
-  - `message` must be capped to a practical plain-text length.
-- Reject machine-readable past reservation date/time values when they are clearly parseable as ISO/date/datetime-local input.
-- Preserve backward compatibility for existing natural-language `requested_at` values such as `Friday 19:00` until a future migration introduces structured reservation date/time fields.
-- Restrict reservation status updates to the owner UI's existing statuses: `new`, `confirmed`, `declined`, and `completed`.
-- Normalize accepted reservation status updates to lowercase.
-- Add light frontend guardrails matching the backend where safe, without changing the public API route or payload shape.
-- Add backend and frontend tests for the changed behavior.
+- Add middleware/helper logic that applies only when `AUTH_COOKIE_ENABLED=true`.
+- Protect unsafe HTTP methods: `POST`, `PUT`, `PATCH`, and `DELETE`.
+- Apply protection only to admin API paths mounted under `settings.api_prefix` plus `/admin`.
+- Enforce only when the configured auth cookie is present and the request is not using bearer `Authorization`.
+- Accept requests whose `Origin` matches the configured frontend origin.
+- Accept requests with a matching `Referer` origin when `Origin` is absent.
+- Reject missing, `null`, malformed, or untrusted origins/referers with a clear `403`.
+- Leave safe methods such as `GET`, `HEAD`, and `OPTIONS` untouched.
+- Leave public/customer routes and bearer-token API clients untouched.
+- Add focused backend tests for allowed and rejected cases.
+- Optionally add a small production config warning/error only if repository evidence shows wildcard origins would undermine the CSRF check.
 
 Likely files:
 
-- `backend/app/schemas.py`
-- `backend/app/services/guest_activity.py`
-- `backend/tests/test_tenant_safety.py`
-- `frontend/components/RestaurantSite.tsx`
-- `frontend/components/public/restaurant/ImmersiveRestaurantExperience.tsx`
-- `frontend/components/public/restaurant/ReservationPanel.tsx`
-- `frontend/components/public/restaurant/WiseAyoTheme.tsx`
-- `frontend/app/contact/page.tsx`
-- focused frontend tests as needed
+- `backend/app/core/csrf.py`
+- `backend/app/main.py`
+- `backend/tests/test_security_hardening.py` or a focused new backend test file
+- maybe `backend/app/core/config.py`
 - `ai-cto/IMPLEMENTATION_REPORT.md`
 - `ai-cto/RUN_STATE.json`
 
 ## Acceptance Criteria
 
-- Public reservation/contact creation trims name, email, phone, requested date/time, and message before storing.
-- Whitespace-only or one-character customer names are rejected.
-- Overlong phone, requested date/time, or message values are rejected before database write.
-- Clearly past ISO/date/datetime-local reservation times are rejected.
-- Existing natural-language requested times such as `Friday 19:00` still work.
-- Existing valid classic and Wise & Ayo reservation form payloads still work.
-- Reservation status updates accept only `new`, `confirmed`, `declined`, and `completed`.
-- Accepted status updates are stored in lowercase.
-- Tenant isolation and disabled-reservation behavior from earlier tasks remain unchanged.
-- No database schema or Alembic migration is added.
-- No public route path, order payload, admin redesign, pricing, legal, deployment, domain/DNS, payment, customer communication, or production secret behavior changes.
+- Cookie-auth admin `POST`/`PUT`/`PATCH`/`DELETE` requests without a trusted `Origin` or fallback `Referer` are rejected with `403`.
+- Cookie-auth admin unsafe requests with trusted frontend `Origin` are allowed.
+- Cookie-auth admin unsafe requests with trusted frontend `Referer` and no `Origin` are allowed.
+- Admin `GET`/`HEAD`/`OPTIONS` requests are not blocked by CSRF middleware.
+- Requests without the auth cookie, including bearer-token requests, are not newly blocked by this CSRF middleware.
+- Public/customer routes are not blocked by this CSRF middleware.
+- CORS behavior remains unchanged except for the added CSRF check on cookie-auth admin mutations.
+- No frontend UI redesign, auth contract break, tenant isolation weakening, database schema/migration, pricing, legal, domain/DNS, deployment, customer communication, or production secret changes.
 
 ## Tests Required
 
-Run focused backend tests:
+Run focused backend security/auth tests:
 
 ```powershell
 cd backend
-python -m pytest tests/test_tenant_safety.py
-```
-
-Run focused frontend tests covering reservation forms:
-
-```powershell
-cd frontend
-pnpm.cmd test -- RestaurantSite.test.tsx WiseAyoTheme.test.tsx
+python -m pytest tests/test_security_hardening.py tests/test_auth_cookies.py
 ```
 
 Run full backend tests:
@@ -113,7 +90,7 @@ cd backend
 python -m pytest
 ```
 
-Run full frontend tests and build if frontend files changed:
+Frontend validation is optional unless frontend files change. If frontend files change, run:
 
 ```powershell
 cd frontend
@@ -130,30 +107,32 @@ python -m json.tool ai-cto/RUN_STATE.json
 
 ## Prohibited Unrelated Changes
 
-- Do not add a reservations availability engine, calendars, table inventory, duplicate detection, payments, SMS, notification center, or CRM workflow.
-- Do not add database schema or migrations for this task.
-- Do not change public API route paths or order/reservation payload shape.
-- Do not touch demo theme visual design beyond safe form attributes/validation.
-- Do not weaken existing tests, auth, tenant isolation, notification behavior, production config blockers, or rate limiting.
+- Do not implement a full CSRF token system unless the origin-check approach proves inadequate for this scoped task.
+- Do not change login/logout response payloads or bearer-token compatibility.
+- Do not touch public order/reservation/chat behavior.
+- Do not redesign frontend/admin UI.
+- Do not change database schema or migrations.
+- Do not weaken authentication, authorization, tenant isolation, security headers, rate limits, production config blockers, or tests.
 - Do not merge into `main` or `ai-production-saas-upgrade`.
 - Do not deploy, force-push, change pricing, legal documents, domains, DNS, production secrets, or contact customers.
 
 ## Risks
 
-- Date/time validation can reject legitimate text if too aggressive, so parseable past dates should be rejected while current natural-language strings remain accepted.
-- Frontend tests using fixed dates must use stable future dates.
-- Tight phone validation could reject valid international phone formats, so this task should bound length and trim rather than enforce a narrow phone-number regex.
-- Status validation must align with the existing owner UI statuses to avoid breaking the reservation management workflow.
+- Proxies may affect `Origin`/`Referer` forwarding; tests should document the expected frontend-origin behavior.
+- Same-origin Next.js rewrites must preserve a trusted origin for cookie-auth admin mutations.
+- Over-broad middleware could block public customer forms or bearer-token API clients, so path/method/cookie checks must be narrow.
+- Under-broad middleware could leave admin mutations exposed, so tests must include blocked missing and untrusted origins.
 
 ## Completion Evidence
 
 Codex must provide:
 
 - files changed;
-- exact validation rules added;
+- exact CSRF/origin rules added;
 - tests added/updated;
-- focused and full backend test results;
-- focused and full frontend test/build results if frontend changed;
+- focused backend test results;
+- full backend test results;
+- frontend test/build results if frontend files changed;
 - whitespace and JSON validation results;
 - implementation commit hash;
 - CTO review decision;
