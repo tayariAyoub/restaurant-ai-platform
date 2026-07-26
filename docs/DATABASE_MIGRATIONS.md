@@ -99,6 +99,17 @@ Before committing:
    python -m pytest
    ```
 
+## Drift Checks
+
+After applying migrations to a local database, run:
+
+```powershell
+cd backend
+alembic check
+```
+
+Alembic type comparison remains enabled. The only intentional local-dialect exception is `knowledge_chunks.embedding`: PostgreSQL uses pgvector `Vector(1536)`, while SQLite migration tests use JSON because pgvector is PostgreSQL-specific. Other columns and PostgreSQL environments still use normal Alembic type comparison.
+
 ## Production Deploy Sequence
 
 Recommended production sequence:

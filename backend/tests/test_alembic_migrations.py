@@ -37,3 +37,12 @@ def test_alembic_upgrade_head_creates_current_schema_on_sqlite(tmp_path):
     assert inspector.has_table("knowledge_chunks")
     assert inspector.has_table("orders")
     assert "loading_video_url" in {column["name"] for column in inspector.get_columns("restaurants")}
+
+
+def test_alembic_check_has_no_sqlite_pgvector_false_positive(tmp_path):
+    database_url = f"sqlite:///{tmp_path / 'migration-drift.db'}"
+    config = make_alembic_config(database_url)
+
+    command.upgrade(config, "head")
+
+    command.check(config)

@@ -1,9 +1,11 @@
 from logging.config import fileConfig
 from pathlib import Path
 import sys
+from typing import Any
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
+from pgvector.sqlalchemy import Vector
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 
@@ -26,13 +28,37 @@ def get_database_url() -> str:
     return settings.database_url
 
 
+def compare_column_types(
+    migration_context: Any,
+    _inspected_column: Any,
+    metadata_column: Any,
+    _inspected_type: Any,
+    metadata_type: Any,
+) -> bool | None:
+    if (
+        migration_context.dialect.name != "postgresql"
+        and is_pgvector_embedding_column(metadata_column, metadata_type)
+    ):
+        return False
+    return None
+
+
+def is_pgvector_embedding_column(metadata_column: Any, metadata_type: Any) -> bool:
+    table = getattr(metadata_column, "table", None)
+    return (
+        getattr(table, "name", "") == "knowledge_chunks"
+        and getattr(metadata_column, "name", "") == "embedding"
+        and isinstance(metadata_type, Vector)
+    )
+
+
 def run_migrations_offline() -> None:
     context.configure(
         url=get_database_url(),
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        compare_type=True,
+        compare_type=compare_column_types,
     )
 
     with context.begin_transaction():
@@ -52,7 +78,7 @@ def run_migrations_online() -> None:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
-            compare_type=True,
+            compare_type=compare_column_types,
         )
 
         with context.begin_transaction():
