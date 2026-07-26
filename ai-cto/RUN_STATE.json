@@ -1,5 +1,5 @@
 {
-  "state": "READY_FOR_ENGINEERING",
+  "state": "READY_FOR_REVIEW",
   "allowed_states": [
     "NEEDS_CTO_PLAN",
     "READY_FOR_ENGINEERING",

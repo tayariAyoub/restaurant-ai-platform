@@ -10,7 +10,7 @@ Prepare a complete local founder-inspection demo.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`READY_FOR_REVIEW`
 
 ## Problem
 
