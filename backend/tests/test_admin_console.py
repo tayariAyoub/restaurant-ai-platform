@@ -21,6 +21,7 @@ from app.models import (
     User,
 )
 from app.schemas import UserCreate, UserOut
+from app.services import admin_console
 
 
 @pytest.fixture()
@@ -210,6 +211,44 @@ def test_super_admin_dashboard_counts_all_restaurants_and_owners(db: Session) ->
     assert stats.conversations == 2
     assert stats.unanswered == 2
     assert stats.new_orders == 1
+
+
+def test_dashboard_reports_missing_notification_config(
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    owner_one, _, _ = users(db)
+    monkeypatch.setattr(admin_console.settings, "smtp_host", "")
+    monkeypatch.setattr(admin_console.settings, "smtp_from_email", "")
+    monkeypatch.setattr(admin_console.settings, "notification_to_email", "")
+
+    stats = admin.dashboard(db=db, user=owner_one)
+
+    assert stats.notification_health.enabled is False
+    assert stats.notification_health.status == "missing_config"
+    assert stats.notification_health.missing_config == [
+        "SMTP_HOST",
+        "SMTP_FROM_EMAIL",
+        "NOTIFICATION_TO_EMAIL",
+    ]
+    assert "saved in RestaurantAI" in stats.notification_health.message
+
+
+def test_dashboard_reports_configured_notification_health(
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    owner_one, _, _ = users(db)
+    monkeypatch.setattr(admin_console.settings, "smtp_host", "smtp.example.com")
+    monkeypatch.setattr(admin_console.settings, "smtp_from_email", "alerts@example.com")
+    monkeypatch.setattr(admin_console.settings, "notification_to_email", "owner@example.com")
+
+    stats = admin.dashboard(db=db, user=owner_one)
+
+    assert stats.notification_health.enabled is True
+    assert stats.notification_health.status == "configured"
+    assert stats.notification_health.missing_config == []
+    assert "configured" in stats.notification_health.message
 
 
 def test_users_list_requires_super_admin_dependency(client: TestClient) -> None:

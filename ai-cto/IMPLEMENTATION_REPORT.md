@@ -1,67 +1,88 @@
 # Implementation Report
 
-Task: RAI-005 - Block production startup when upload storage is local-only
+Task: RAI-006 - Show owner-visible email notification health on the admin dashboard
 Role: Codex Engineer
-Branch: autonomous/rai-005-production-storage-blocker
+Branch: autonomous/rai-006-notification-health-dashboard
 Attempt: 1
 Status: ready for independent CTO review
-Implementation commit: 19e974b
+Implementation commit: pending
 
 ## Files Changed
 
-- `.env.example`
-- `README.md`
 - `ai-cto/IMPLEMENTATION_REPORT.md`
 - `ai-cto/RUN_STATE.json`
-- `backend/app/core/config.py`
-- `backend/tests/test_config_validation.py`
-- `docs/PRODUCTION_READINESS.md`
+- `backend/app/schemas.py`
+- `backend/app/services/admin_console.py`
+- `backend/tests/test_admin_console.py`
+- `frontend/app/admin/dashboard/page.tsx`
+- `frontend/app/admin/dashboard/page.test.tsx`
+- `frontend/lib/types.ts`
 
 ## Implementation Summary
 
-- Added production configuration validation that rejects `APP_ENV=production` with `STORAGE_PROVIDER=local`.
-- Kept `STORAGE_PROVIDER=local` valid for development/test/local demo environments.
-- Kept unsupported storage providers rejected everywhere.
-- Updated `.env.example`, README, and production readiness docs to say local upload storage is local/demo only and production requires durable storage before launch.
-- Did not change upload routes, payloads, database schema, migrations, frontend/admin UI, auth, ordering, reservations, notifications, pricing, legal pages, domains, DNS, secrets, or deployment behavior.
+- Added a backend `NotificationHealth` response model.
+- Added `notification_health` to `DashboardStats`.
+- Added dashboard notification health generation from existing notification configuration rules.
+- Exposed only safe state:
+  - `enabled`;
+  - `status`;
+  - `missing_config` environment variable names;
+  - `message`.
+- Added an admin dashboard notification health panel for owner and super-admin views.
+- Warning state explains that orders/reservations are still saved in RestaurantAI even when email alerts are not configured.
+- Ready state confirms email alerts are configured for public orders and reservation requests.
+- Added backend tests for missing and configured notification health.
+- Added frontend dashboard tests for warning and ready states.
+- Did not change public order/reservation creation behavior, notification sending behavior, SMTP credentials, database schema, migrations, auth, pricing, legal pages, domains, DNS, deployment, or customer communication.
 
-## Storage Validation Rules After This Change
+## Dashboard Notification Health Fields
 
-- `STORAGE_PROVIDER=local` with non-production `APP_ENV`: allowed.
-- `STORAGE_PROVIDER=local` with `APP_ENV=production`: rejected with a clear durable-storage error.
-- Any unsupported storage provider value: rejected everywhere because no real non-local provider exists yet.
+`/admin/dashboard` now includes:
+
+- `notification_health.enabled`: boolean;
+- `notification_health.status`: `configured` or `missing_config`;
+- `notification_health.missing_config`: safe missing env variable names only;
+- `notification_health.message`: owner/admin-readable fallback guidance.
+
+No SMTP usernames, passwords, host values, sender values, recipient values, or secret values are exposed.
 
 ## Tests Added Or Updated
 
-- Updated `backend/tests/test_config_validation.py`.
-- Added tests proving:
-  - local storage is allowed outside production;
-  - production rejects local upload storage;
-  - unsupported providers remain rejected through the existing test.
+- Updated `backend/tests/test_admin_console.py`:
+  - dashboard reports missing SMTP notification config;
+  - dashboard reports configured notification health.
+- Added `frontend/app/admin/dashboard/page.test.tsx`:
+  - owner dashboard shows email alert setup warning and missing safe env names;
+  - dashboard shows ready state when email notifications are configured.
 
 ## Validation
 
-- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\backend; python -m pytest tests/test_config_validation.py tests/test_storage.py`
-  - Passed: 37 tests.
-- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\backend; python -m pytest`
-  - Passed: 174 tests.
+- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\backend; python -m pytest tests/test_admin_console.py`
+  - Passed: 9 tests.
   - Warnings: existing FastAPI/Python deprecation warnings.
-
-Frontend validation was not run because no frontend files changed.
+- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\frontend; pnpm.cmd test -- dashboard`
+  - Passed: 27 test files, 155 tests.
+- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\backend; python -m pytest`
+  - Passed: 176 tests.
+  - Warnings: existing FastAPI/Python deprecation warnings.
+- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\frontend; pnpm.cmd test`
+  - Passed: 27 test files, 155 tests.
+- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\frontend; pnpm.cmd build`
+  - Passed: Next.js production build.
 
 ## Known Limitations
 
-- This is a protective production blocker, not a durable storage implementation.
-- Production cannot currently pass config validation with upload storage enabled until a real durable provider is implemented.
-- Local demo upload support remains unchanged.
+- This is dashboard visibility, not a notification delivery audit log.
+- It does not add SMS, webhooks, push notifications, or a notification center.
+- It does not verify SMTP connectivity; it only reports required config presence.
 
 ## Risk Assessment
 
-- Production data-loss risk is reduced because local-only upload storage cannot silently pass production validation.
-- Local development risk is low because local storage remains allowed outside production.
-- Operational risk is intentional: a production environment must solve durable uploads before launch.
+- Owner trust improves because missing email alerts become visible before an order/reservation is missed.
+- Security risk is low because only missing configuration key names are exposed, never secret values.
+- API/UI contract risk is covered by backend schema tests, frontend type updates, frontend tests, and build validation.
 
 ## Final Engineer Git Status
 
-- Implementation was committed as `19e974b`.
-- The branch was ready for CTO review after that commit.
+- Implementation commit is pending.
+- The branch is ready for CTO review after commit.

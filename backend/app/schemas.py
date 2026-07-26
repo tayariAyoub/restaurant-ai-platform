@@ -320,6 +320,13 @@ class DocumentOut(ORMModel):
     created_at: datetime
 
 
+class NotificationHealth(BaseModel):
+    enabled: bool
+    status: Literal["configured", "missing_config"]
+    missing_config: list[str] = Field(default_factory=list)
+    message: str
+
+
 class DashboardStats(BaseModel):
     restaurants: int
     owners: int
@@ -327,6 +334,7 @@ class DashboardStats(BaseModel):
     conversations: int
     unanswered: int
     new_orders: int = 0
+    notification_health: NotificationHealth
 
 
 class OrderItemCreate(BaseModel):

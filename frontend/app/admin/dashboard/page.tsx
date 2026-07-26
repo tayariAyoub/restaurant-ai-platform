@@ -11,6 +11,7 @@ import {
   DollarSign,
   Image as ImageIcon,
   LayoutTemplate,
+  MailCheck,
   type LucideIcon,
   Menu,
   Paintbrush,
@@ -134,6 +135,7 @@ export default function DashboardPage() {
                 Loading today&apos;s restaurant activity...
               </div>
             )}
+            <NotificationHealthPanel health={stats.notification_health} />
             <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
               {ownerCards.map(([label, value, Icon, color]) => <StatCard key={label} label={label} value={value} icon={Icon} color={color} />)}
             </div>
@@ -321,6 +323,8 @@ export default function DashboardPage() {
         {cards.map(([label, value, Icon, color]) => <StatCard key={label} label={label} value={value} icon={Icon} color={color} />)}
       </div>
 
+      <NotificationHealthPanel health={stats.notification_health} />
+
       <section className="mt-8 rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -420,6 +424,37 @@ function ReadinessWarning({ label, value }: { label: string; value: number }) {
       <p className="text-2xl font-bold">{value}</p>
       <p className="mt-1 text-sm font-semibold">{label} warnings</p>
     </div>
+  );
+}
+
+function NotificationHealthPanel({ health }: { health: DashboardStats["notification_health"] }) {
+  const ready = health.enabled && health.status === "configured";
+  const missing = health.missing_config.join(", ");
+
+  return (
+    <section className={`mt-6 rounded-2xl border p-5 shadow-sm ${ready ? "border-green-100 bg-green-50 text-green-900" : "border-amber-100 bg-amber-50 text-amber-950"}`}>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex gap-3">
+          <span className={`mt-0.5 rounded-xl p-2 ${ready ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
+            {ready ? <MailCheck size={19} /> : <AlertTriangle size={19} />}
+          </span>
+          <div>
+            <h2 className="text-lg font-semibold">{ready ? "Email alerts ready" : "Email alerts need setup"}</h2>
+            <p className={`mt-1 max-w-3xl text-sm leading-6 ${ready ? "text-green-800" : "text-amber-900"}`}>
+              {health.message}
+            </p>
+            {!ready && missing && (
+              <p className="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-amber-800">
+                Missing: {missing}
+              </p>
+            )}
+          </div>
+        </div>
+        <span className={`rounded-full px-3 py-1 text-xs font-bold ${ready ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
+          {ready ? "Configured" : "Action needed"}
+        </span>
+      </div>
+    </section>
   );
 }
 

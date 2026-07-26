@@ -205,6 +205,12 @@ export type DashboardStats = {
   conversations: number;
   unanswered: number;
   new_orders: number;
+  notification_health: {
+    enabled: boolean;
+    status: "configured" | "missing_config";
+    missing_config: string[];
+    message: string;
+  };
 };
 
 export type OrderItem = {

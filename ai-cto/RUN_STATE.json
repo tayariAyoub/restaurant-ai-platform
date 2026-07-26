@@ -1,5 +1,5 @@
 {
-  "state": "READY_FOR_ENGINEERING",
+  "state": "READY_FOR_REVIEW",
   "allowed_states": [
     "NEEDS_CTO_PLAN",
     "READY_FOR_ENGINEERING",
@@ -16,7 +16,7 @@
     "base_branch": "autonomous-integration",
     "integration_branch": "autonomous-integration",
     "current_task": "RAI-006",
-    "task_branch": ""
+    "task_branch": "autonomous/rai-006-notification-health-dashboard"
   },
   "roles": {
     "founder": "Ayoub",
@@ -39,7 +39,7 @@
   },
   "last_repository_inspection": {
     "date": "2026-07-26",
-    "branch": "autonomous-integration",
-    "commit": "b0a54cd"
+    "branch": "autonomous/rai-006-notification-health-dashboard",
+    "commit": "1693f5b"
   }
 }

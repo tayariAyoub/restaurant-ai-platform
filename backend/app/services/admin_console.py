@@ -3,8 +3,10 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
+from app.core.config import settings
 from app.models import ContactRequest, Conversation, Message, Order, Restaurant, Theme, User
-from app.schemas import DashboardStats
+from app.schemas import DashboardStats, NotificationHealth
+from app.services.notifications import missing_notification_config
 
 
 VALID_ADMIN_ROLES = {"SUPER_ADMIN", "RESTAURANT_OWNER"}
@@ -49,6 +51,25 @@ def build_dashboard_stats(db: Session, user: User) -> DashboardStats:
             )
         )
         or 0,
+        notification_health=build_notification_health(),
+    )
+
+
+def build_notification_health() -> NotificationHealth:
+    missing = missing_notification_config(settings)
+    if missing:
+        return NotificationHealth(
+            enabled=False,
+            status="missing_config",
+            missing_config=missing,
+            message="Email alerts are not fully configured. New orders and reservations are saved in RestaurantAI, but staff may not receive email notifications.",
+        )
+
+    return NotificationHealth(
+        enabled=True,
+        status="configured",
+        missing_config=[],
+        message="Email alerts are configured for new public orders and reservation requests.",
     )
 
 
