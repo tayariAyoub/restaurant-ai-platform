@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import ContactRequest, Conversation
+from app.schemas import VALID_RESERVATION_STATUSES
 
 
 def list_conversations(
@@ -35,5 +36,8 @@ def update_reservation_status(
     reservation = db.get(ContactRequest, reservation_id)
     if not reservation or reservation.restaurant_id != restaurant_id:
         raise HTTPException(status_code=404, detail="Reservation not found")
-    reservation.status = status
+    normalized_status = str(status or "").strip().lower()
+    if normalized_status not in VALID_RESERVATION_STATUSES:
+        raise HTTPException(status_code=400, detail="Invalid reservation status")
+    reservation.status = normalized_status
     return reservation

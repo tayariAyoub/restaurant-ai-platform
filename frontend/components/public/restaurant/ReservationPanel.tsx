@@ -10,6 +10,7 @@ type ReservationPanelProps = {
   hours: Record<string, string>;
   reservationStatus: string;
   onReserve: (event: FormEvent<HTMLFormElement>) => void;
+  reservationDateTimeMin?: string;
 };
 
 export default function ReservationPanel({
@@ -18,6 +19,7 @@ export default function ReservationPanel({
   hours,
   reservationStatus,
   onReserve,
+  reservationDateTimeMin = "",
 }: ReservationPanelProps) {
   const primary = themeIdentity.primary;
   const buttonClass = themeIdentity.buttonClass;
@@ -61,12 +63,12 @@ export default function ReservationPanel({
           <p className="mt-1 opacity-75">For urgent same-day changes, call the restaurant after sending your request.</p>
         </div>
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <input name="name" required placeholder="Your name" autoComplete="name" className="min-h-12 rounded-xl border px-4 py-3 text-base sm:text-sm" />
-          <input name="email" type="email" required placeholder="Email" autoComplete="email" inputMode="email" className="min-h-12 rounded-xl border px-4 py-3 text-base sm:text-sm" />
-          <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Phone" className="min-h-12 rounded-xl border px-4 py-3 text-base sm:text-sm" />
-          <input name="party_size" type="number" min="1" inputMode="numeric" placeholder="Guests" className="min-h-12 rounded-xl border px-4 py-3 text-base sm:text-sm" />
-          <input name="requested_at" type="datetime-local" className="min-h-12 rounded-xl border px-4 py-3 text-base sm:col-span-2 sm:text-sm" />
-          <textarea name="message" placeholder="Message, allergies, occasion, or preferred table" className="min-h-28 rounded-xl border px-4 py-3 text-base sm:col-span-2 sm:text-sm" />
+          <input name="name" required minLength={2} maxLength={120} placeholder="Your name" autoComplete="name" className="min-h-12 rounded-xl border px-4 py-3 text-base sm:text-sm" />
+          <input name="email" type="email" required maxLength={255} placeholder="Email" autoComplete="email" inputMode="email" className="min-h-12 rounded-xl border px-4 py-3 text-base sm:text-sm" />
+          <input name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={80} placeholder="Phone" className="min-h-12 rounded-xl border px-4 py-3 text-base sm:text-sm" />
+          <input name="party_size" type="number" min="1" max="100" inputMode="numeric" placeholder="Guests" className="min-h-12 rounded-xl border px-4 py-3 text-base sm:text-sm" />
+          <input name="requested_at" type="datetime-local" min={reservationDateTimeMin || undefined} className="min-h-12 rounded-xl border px-4 py-3 text-base sm:col-span-2 sm:text-sm" />
+          <textarea name="message" maxLength={1200} placeholder="Message, allergies, occasion, or preferred table" className="min-h-28 rounded-xl border px-4 py-3 text-base sm:col-span-2 sm:text-sm" />
         </div>
         <button className={`luxury-button mt-4 min-h-12 w-full ${buttonClass} py-3.5 font-semibold text-white shadow-lg`} style={{ backgroundColor: primary }}>
           Send reservation request

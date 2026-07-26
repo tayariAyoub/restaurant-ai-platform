@@ -1,8 +1,47 @@
-from datetime import datetime
+from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+
+CONTACT_PHONE_MAX_LENGTH = 80
+CONTACT_REQUESTED_AT_MAX_LENGTH = 80
+CONTACT_MESSAGE_MAX_LENGTH = 1200
+VALID_RESERVATION_STATUSES = {"new", "confirmed", "declined", "completed"}
+
+
+def _strip_text(value: object) -> str:
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+def _parse_requested_at(value: str) -> datetime | None:
+    if not value:
+        return None
+    normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
+    try:
+        return datetime.fromisoformat(normalized)
+    except ValueError:
+        for requested_format in ("%Y-%m-%d %I:%M %p",):
+            try:
+                return datetime.strptime(value, requested_format)
+            except ValueError:
+                continue
+        try:
+            requested_date = date.fromisoformat(value)
+        except ValueError:
+            return None
+        return datetime.combine(requested_date, time.min)
+
+
+def _is_past_requested_at(value: str) -> bool:
+    requested_at = _parse_requested_at(value)
+    if requested_at is None:
+        return False
+    now = datetime.now(requested_at.tzinfo) if requested_at.tzinfo else datetime.now()
+    return requested_at < now
 
 
 class ORMModel(BaseModel):
@@ -272,23 +311,50 @@ class MessageReviewUpdate(BaseModel):
 
 
 class ContactCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    email: EmailStr = Field(max_length=255)
+    phone: str = Field(default="", max_length=CONTACT_PHONE_MAX_LENGTH)
+    party_size: int | None = Field(default=None, ge=1, le=100)
+    requested_at: str = Field(default="", max_length=CONTACT_REQUESTED_AT_MAX_LENGTH)
+    message: str = Field(default="", max_length=CONTACT_MESSAGE_MAX_LENGTH)
+
+    @field_validator("name", "email", "phone", "requested_at", "message", mode="before")
+    @classmethod
+    def strip_contact_text(cls, value: object) -> str:
+        return _strip_text(value)
+
+    @field_validator("requested_at")
+    @classmethod
+    def reject_past_machine_readable_requested_at(cls, value: str) -> str:
+        if _is_past_requested_at(value):
+            raise ValueError("Requested date/time must not be in the past")
+        return value
+
+
+class ContactOut(ORMModel):
+    id: int
+    restaurant_id: int
     name: str
     email: EmailStr
     phone: str = ""
-    party_size: int | None = Field(default=None, ge=1, le=100)
-    requested_at: str = ""
-    message: str = ""
-
-
-class ContactOut(ContactCreate, ORMModel):
-    id: int
-    restaurant_id: int
+    party_size: int | None
+    requested_at: str
+    message: str
     status: str
     created_at: datetime
 
 
 class ReservationStatusUpdate(BaseModel):
     status: str
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def normalize_status(cls, value: object) -> str:
+        status = _strip_text(value).lower()
+        if status not in VALID_RESERVATION_STATUSES:
+            allowed = ", ".join(sorted(VALID_RESERVATION_STATUSES))
+            raise ValueError(f"Reservation status must be one of: {allowed}")
+        return status
 
 
 class MessageOut(ORMModel):

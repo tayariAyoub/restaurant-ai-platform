@@ -185,6 +185,12 @@ function parsePartySize(value: string) {
   return match ? Number(match[0]) : null;
 }
 
+function getLocalDateInputMin() {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 10);
+}
+
 export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant }) {
   const rootRef = useRef<HTMLElement | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -208,7 +214,7 @@ export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant })
   }, [activeMenu, displayedMenuSections]);
 
   useEffect(() => {
-    setDateMin(new Date().toISOString().split("T")[0]);
+    setDateMin(getLocalDateInputMin());
   }, []);
 
   useEffect(() => {
@@ -718,7 +724,7 @@ export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant })
               <div className="form-row">
                 <div className="form-field">
                   <label htmlFor="rName">Full Name</label>
-                  <input type="text" id="rName" name="name" placeholder="Your name" required disabled={reservationControlsDisabled} />
+                  <input type="text" id="rName" name="name" placeholder="Your name" required minLength={2} maxLength={120} disabled={reservationControlsDisabled} />
                 </div>
                 <div className="form-field">
                   <label htmlFor="rGuests">Guests</label>
@@ -737,11 +743,11 @@ export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant })
               <div className="form-row">
                 <div className="form-field">
                   <label htmlFor="rEmail">Email</label>
-                  <input type="email" id="rEmail" name="email" placeholder="you@example.com" autoComplete="email" required disabled={reservationControlsDisabled} />
+                  <input type="email" id="rEmail" name="email" placeholder="you@example.com" autoComplete="email" required maxLength={255} disabled={reservationControlsDisabled} />
                 </div>
                 <div className="form-field">
                   <label htmlFor="rPhone">Phone</label>
-                  <input type="tel" id="rPhone" name="phone" placeholder="(555) 012-3456" autoComplete="tel" disabled={reservationControlsDisabled} />
+                  <input type="tel" id="rPhone" name="phone" placeholder="(555) 012-3456" autoComplete="tel" maxLength={80} disabled={reservationControlsDisabled} />
                 </div>
               </div>
               <div className="form-field">
@@ -754,7 +760,7 @@ export default function WiseAyoTheme({ restaurant }: { restaurant: Restaurant })
               </div>
               <div className="form-field">
                 <label htmlFor="rNotes">Special Requests</label>
-                <textarea id="rNotes" name="notes" placeholder="Dietary preferences, celebrations, accessibility needs…" disabled={reservationControlsDisabled} />
+                <textarea id="rNotes" name="notes" maxLength={1100} placeholder="Dietary preferences, celebrations, accessibility needs…" disabled={reservationControlsDisabled} />
               </div>
               <button type="submit" className="btn btn-fill full-width" disabled={reservationControlsDisabled}>
                 {reservationsEnabled ? (reservationSubmitting ? "Sending..." : "Confirm Reservation") : "Reservations Unavailable"}

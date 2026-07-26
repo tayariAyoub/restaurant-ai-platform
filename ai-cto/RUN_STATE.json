@@ -1,5 +1,5 @@
 {
-  "state": "READY_FOR_ENGINEERING",
+  "state": "READY_FOR_REVIEW",
   "allowed_states": [
     "NEEDS_CTO_PLAN",
     "READY_FOR_ENGINEERING",
@@ -39,7 +39,7 @@
   },
   "last_repository_inspection": {
     "date": "2026-07-26",
-    "branch": "autonomous-integration",
-    "commit": "16dcf0e"
+    "branch": "autonomous/rai-007-reservation-contact-validation",
+    "commit": "pending"
   }
 }

@@ -21,13 +21,13 @@ describe("WiseAyoTheme reservations", () => {
     const { user } = renderWithUser(<WiseAyoTheme restaurant={localWiseAyoRestaurant} />);
 
     fireEvent.change(screen.getByLabelText("Date"), {
-      target: { value: "2026-08-15" },
+      target: { value: "2099-08-15" },
     });
     await user.selectOptions(screen.getByLabelText("Time"), "7:00 PM");
-    await user.type(screen.getByLabelText("Full Name"), "Maya Carter");
+    await user.type(screen.getByLabelText("Full Name"), "  Maya Carter  ");
     await user.selectOptions(screen.getByLabelText("Guests"), "4");
     await user.type(screen.getByLabelText("Email"), "maya@example.com");
-    await user.type(screen.getByLabelText("Phone"), "555 111 2222");
+    await user.type(screen.getByLabelText("Phone"), "  555 111 2222  ");
     fireEvent.click(screen.getByLabelText("Outdoor"));
     await user.type(screen.getByLabelText("Special Requests"), "Birthday dinner");
     await user.click(screen.getByRole("button", { name: "Confirm Reservation" }));
@@ -45,7 +45,7 @@ describe("WiseAyoTheme reservations", () => {
       email: "maya@example.com",
       phone: "555 111 2222",
       party_size: 4,
-      requested_at: "2026-08-15 7:00 PM",
+      requested_at: "2099-08-15 7:00 PM",
       message: "Seating preference: Outdoor\nSpecial requests: Birthday dinner",
     });
     expect(await screen.findByText(/Thank you, Maya Carter/)).toBeVisible();
@@ -57,7 +57,7 @@ describe("WiseAyoTheme reservations", () => {
     const { user } = renderWithUser(<WiseAyoTheme restaurant={localWiseAyoRestaurant} />);
 
     fireEvent.change(screen.getByLabelText("Date"), {
-      target: { value: "2026-08-15" },
+      target: { value: "2099-08-15" },
     });
     await user.selectOptions(screen.getByLabelText("Time"), "8:00 PM");
     await user.type(screen.getByLabelText("Full Name"), "Maya Carter");

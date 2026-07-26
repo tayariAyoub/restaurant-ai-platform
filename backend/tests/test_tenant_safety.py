@@ -1,9 +1,11 @@
 import asyncio
 import logging
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
 from fastapi import HTTPException
+from pydantic import ValidationError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -29,7 +31,7 @@ from app.models import (
     RestaurantImage,
     User,
 )
-from app.services import admin_chat, analytics, chat, knowledge, notifications
+from app.services import admin_chat, analytics, chat, guest_activity, knowledge, notifications
 from app.services import faqs as faq_service
 from app.services import menu as menu_service
 from app.services import restaurants as restaurant_service
@@ -39,6 +41,7 @@ from app.schemas import (
     ChatResponse,
     CategoryUpdate,
     ContactCreate,
+    ContactOut,
     DeliveryAddressCreate,
     DeliveryAssignmentCreate,
     DeliveryStatusUpdate,
@@ -233,6 +236,10 @@ def reservation_payload() -> ContactCreate:
         requested_at="Friday 19:00",
         message="Window table",
     )
+
+
+def future_requested_at() -> str:
+    return (datetime.now() + timedelta(days=7)).replace(microsecond=0).isoformat(timespec="minutes")
 
 
 def assigned_delivery_order(
@@ -1090,7 +1097,7 @@ def test_reservation_status_update_is_scoped_and_preserves_not_found(db: Session
     updated = admin.update_reservation(
         restaurant_one.id,
         reservation_one.id,
-        ReservationStatusUpdate(status="confirmed"),
+        ReservationStatusUpdate(status=" CONFIRMED "),
         db=db,
         user=owner_one,
     )
@@ -1102,12 +1109,45 @@ def test_reservation_status_update_is_scoped_and_preserves_not_found(db: Session
             admin.update_reservation(
                 restaurant_one.id,
                 reservation_id,
-                ReservationStatusUpdate(status="cancelled"),
+                ReservationStatusUpdate(status="declined"),
                 db=db,
                 user=owner_one,
             )
         assert error.value.status_code == 404
         assert error.value.detail == "Reservation not found"
+
+
+def test_reservation_status_update_rejects_unknown_status(db: Session) -> None:
+    restaurant_one, _ = restaurants(db)
+    reservation = db.query(ContactRequest).filter_by(restaurant_id=restaurant_one.id).one()
+
+    with pytest.raises(ValidationError):
+        ReservationStatusUpdate(status="archived")
+
+    with pytest.raises(HTTPException) as error:
+        guest_activity.update_reservation_status(
+            db,
+            restaurant_one.id,
+            reservation.id,
+            "archived",
+        )
+
+    assert error.value.status_code == 400
+    assert error.value.detail == "Invalid reservation status"
+    assert db.get(ContactRequest, reservation.id).status == "new"
+
+
+def test_reservation_response_schema_allows_historical_requested_time(db: Session) -> None:
+    restaurant_one, _ = restaurants(db)
+    reservation = db.query(ContactRequest).filter_by(restaurant_id=restaurant_one.id).one()
+    reservation.requested_at = "2020-01-01T19:00"
+    db.commit()
+    db.refresh(reservation)
+
+    response = ContactOut.model_validate(reservation)
+
+    assert response.restaurant_id == restaurant_one.id
+    assert response.requested_at == "2020-01-01T19:00"
 
 
 def test_public_order_tracking_does_not_leak_across_restaurants(db: Session) -> None:
@@ -1375,6 +1415,63 @@ def test_public_reservation_still_works_when_enabled(db: Session) -> None:
     assert request.email == "guest@example.com"
     assert request.party_size == 2
     assert request.status == "new"
+    assert request.requested_at == "Friday 19:00"
+
+
+def test_public_reservation_normalizes_contact_payload_before_storage(db: Session) -> None:
+    restaurant_one, _ = restaurants(db)
+    requested_at = future_requested_at()
+
+    request = public.create_reservation(
+        "tenant-one",
+        ContactCreate(
+            name="  Reservation Guest  ",
+            email="  guest@example.com  ",
+            phone="  +49 30 123456  ",
+            party_size=2,
+            requested_at=f"  {requested_at}  ",
+            message="  Window table  ",
+        ),
+        db=db,
+    )
+
+    assert request.restaurant_id == restaurant_one.id
+    assert request.name == "Reservation Guest"
+    assert request.email == "guest@example.com"
+    assert request.phone == "+49 30 123456"
+    assert request.party_size == 2
+    assert request.requested_at == requested_at
+    assert request.message == "Window table"
+
+
+@pytest.mark.parametrize(
+    ("field_name", "value"),
+    [
+        ("name", " "),
+        ("name", "A"),
+        ("phone", "1" * 81),
+        ("requested_at", "x" * 81),
+        ("requested_at", "2020-01-01T19:00"),
+        ("requested_at", "2020-01-01 7:00 PM"),
+        ("message", "x" * 1201),
+    ],
+)
+def test_public_reservation_payload_rejects_invalid_contact_data(
+    field_name: str,
+    value: str,
+) -> None:
+    payload = {
+        "name": "Reservation Guest",
+        "email": "guest@example.com",
+        "phone": "333",
+        "party_size": 2,
+        "requested_at": future_requested_at(),
+        "message": "Window table",
+    }
+    payload[field_name] = value
+
+    with pytest.raises(ValidationError):
+        ContactCreate(**payload)
 
 
 def test_public_reservation_creation_triggers_notification_after_success(

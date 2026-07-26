@@ -29,6 +29,30 @@ const LEGAL_FOOTER_LINKS = [
   { label: "Datenschutz", href: "/datenschutz" },
 ];
 
+function getLocalDateTimeInputMin() {
+  const now = new Date();
+  now.setSeconds(0, 0);
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+function cleanFormString(formData: FormData, field: string) {
+  return String(formData.get(field) || "").trim();
+}
+
+function reservationPayloadFromForm(form: HTMLFormElement) {
+  const data = new FormData(form);
+  const partySize = cleanFormString(data, "party_size");
+  return {
+    name: cleanFormString(data, "name"),
+    email: cleanFormString(data, "email"),
+    phone: cleanFormString(data, "phone"),
+    party_size: partySize ? Number(partySize) : null,
+    requested_at: cleanFormString(data, "requested_at"),
+    message: cleanFormString(data, "message"),
+  };
+}
+
 export default function RestaurantSite({ restaurant, page = "home" }: { restaurant: Restaurant; page?: RestaurantSitePage }) {
   if (isWiseAyoTheme(restaurant)) {
     return <WiseAyoTheme restaurant={restaurant} />;
@@ -47,6 +71,7 @@ function StandardRestaurantSite({ restaurant, page = "home" }: { restaurant: Res
   const [orderStatus, setOrderStatus] = useState("");
   const [orderSubmitting, setOrderSubmitting] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<RestaurantOrder | null>(null);
+  const [reservationDateTimeMin, setReservationDateTimeMin] = useState("");
 
   const themeIdentity = resolveRestaurantTheme(restaurant);
   const primary = themeIdentity.primary;
@@ -129,6 +154,10 @@ function StandardRestaurantSite({ restaurant, page = "home" }: { restaurant: Res
     saveCart(cartScope, cart);
   }, [cart, cartHydrated, cartScope, page]);
 
+  useEffect(() => {
+    setReservationDateTimeMin(getLocalDateTimeInputMin());
+  }, []);
+
   function changeCart(item: MenuItem, change: number) {
     if (!cartEnabled) return;
     setCart((current) => {
@@ -196,15 +225,11 @@ function StandardRestaurantSite({ restaurant, page = "home" }: { restaurant: Res
   async function reserve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const data = Object.fromEntries(new FormData(form));
     setReservationStatus("Anfrage wird gesendet...");
     try {
       await request(`/restaurants/${restaurant.slug}/reservations`, {
         method: "POST",
-        body: JSON.stringify({
-          ...data,
-          party_size: data.party_size ? Number(data.party_size) : null,
-        }),
+        body: JSON.stringify(reservationPayloadFromForm(form)),
       });
       form.reset();
       setReservationStatus("Ihre Reservierungsanfrage ist eingegangen. Das Restaurant bestätigt die Details in Kürze.");
@@ -245,6 +270,7 @@ function StandardRestaurantSite({ restaurant, page = "home" }: { restaurant: Res
             onToggleMobile={() => setMobile((current) => !current)}
             onCloseMobile={() => setMobile(false)}
             reservationStatus={reservationStatus}
+            reservationDateTimeMin={reservationDateTimeMin}
             onReserve={reserve}
             onAdd={(item) => changeCart(item, 1)}
           />
@@ -270,6 +296,7 @@ function StandardRestaurantSite({ restaurant, page = "home" }: { restaurant: Res
             chatbotEnabled,
             hours,
             reservationStatus,
+            reservationDateTimeMin,
             reserve,
             add: (item) => changeCart(item, 1),
           })
@@ -489,6 +516,7 @@ function renderClassicPage({
   chatbotEnabled,
   hours,
   reservationStatus,
+  reservationDateTimeMin,
   reserve,
   add,
 }: {
@@ -512,6 +540,7 @@ function renderClassicPage({
   chatbotEnabled: boolean;
   hours: Record<string, string>;
   reservationStatus: string;
+  reservationDateTimeMin: string;
   reserve: (event: FormEvent<HTMLFormElement>) => void;
   add: (item: MenuItem) => void;
 }) {
@@ -537,7 +566,7 @@ function renderClassicPage({
     return (
       <>
         <ClassicPageHero restaurant={restaurant} themeIdentity={themeIdentity} heroVisual={heroVisual} page={page} title="Reservierungen" copy="Fragen Sie einen Tisch mit den Details an, die dem Team die richtige Vorbereitung erleichtern." reservationsEnabled={reservationsEnabled} mobileOpen={mobile} onToggleMobile={toggleMobile} onCloseMobile={closeMobile} />
-        <ClassicReservationPage restaurant={restaurant} themeIdentity={themeIdentity} reservationStatus={reservationStatus} onReserve={reserve} enabled={reservationsEnabled} />
+        <ClassicReservationPage restaurant={restaurant} themeIdentity={themeIdentity} reservationStatus={reservationStatus} reservationDateTimeMin={reservationDateTimeMin} onReserve={reserve} enabled={reservationsEnabled} />
       </>
     );
   }
@@ -671,12 +700,14 @@ function ClassicReservationPage({
   restaurant,
   themeIdentity,
   reservationStatus,
+  reservationDateTimeMin,
   onReserve,
   enabled,
 }: {
   restaurant: Restaurant;
   themeIdentity: RestaurantThemeIdentity;
   reservationStatus: string;
+  reservationDateTimeMin: string;
   onReserve: (event: FormEvent<HTMLFormElement>) => void;
   enabled: boolean;
 }) {
@@ -710,28 +741,28 @@ function ClassicReservationPage({
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
               Name
-              <input name="name" required placeholder="Vollständiger Name" autoComplete="name" className="min-h-12 rounded-xl border border-slate-200 px-4 py-3 text-base font-normal outline-none transition focus:border-slate-500 focus:ring-4 focus:ring-slate-100 sm:text-sm" />
+              <input name="name" required minLength={2} maxLength={120} placeholder="Vollständiger Name" autoComplete="name" className="min-h-12 rounded-xl border border-slate-200 px-4 py-3 text-base font-normal outline-none transition focus:border-slate-500 focus:ring-4 focus:ring-slate-100 sm:text-sm" />
             </label>
             <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
               E-Mail
-              <input name="email" type="email" required placeholder="you@example.com" autoComplete="email" inputMode="email" className="min-h-12 rounded-xl border border-slate-200 px-4 py-3 text-base font-normal outline-none transition focus:border-slate-500 focus:ring-4 focus:ring-slate-100 sm:text-sm" />
+              <input name="email" type="email" required maxLength={255} placeholder="you@example.com" autoComplete="email" inputMode="email" className="min-h-12 rounded-xl border border-slate-200 px-4 py-3 text-base font-normal outline-none transition focus:border-slate-500 focus:ring-4 focus:ring-slate-100 sm:text-sm" />
             </label>
             <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
               Telefon
-              <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Beste Nummer für die Bestätigung" className="min-h-12 rounded-xl border border-slate-200 px-4 py-3 text-base font-normal outline-none transition focus:border-slate-500 focus:ring-4 focus:ring-slate-100 sm:text-sm" />
+              <input name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={80} placeholder="Beste Nummer für die Bestätigung" className="min-h-12 rounded-xl border border-slate-200 px-4 py-3 text-base font-normal outline-none transition focus:border-slate-500 focus:ring-4 focus:ring-slate-100 sm:text-sm" />
             </label>
             <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
               Gäste
-              <input name="party_size" type="number" min="1" inputMode="numeric" placeholder="Anzahl der Gäste" className="min-h-12 rounded-xl border border-slate-200 px-4 py-3 text-base font-normal outline-none transition focus:border-slate-500 focus:ring-4 focus:ring-slate-100 sm:text-sm" />
+              <input name="party_size" type="number" min="1" max="100" inputMode="numeric" placeholder="Anzahl der Gäste" className="min-h-12 rounded-xl border border-slate-200 px-4 py-3 text-base font-normal outline-none transition focus:border-slate-500 focus:ring-4 focus:ring-slate-100 sm:text-sm" />
             </label>
             <label className="grid gap-1.5 text-sm font-semibold text-slate-700 sm:col-span-2">
               Gewünschtes Datum / Uhrzeit
-              <input name="requested_at" type="datetime-local" className="min-h-12 rounded-xl border border-slate-200 px-4 py-3 text-base font-normal outline-none transition focus:border-slate-500 focus:ring-4 focus:ring-slate-100 sm:text-sm" />
+              <input name="requested_at" type="datetime-local" min={reservationDateTimeMin || undefined} className="min-h-12 rounded-xl border border-slate-200 px-4 py-3 text-base font-normal outline-none transition focus:border-slate-500 focus:ring-4 focus:ring-slate-100 sm:text-sm" />
               <span className="text-xs font-normal leading-5 text-slate-500">Wählen Sie Ihr bevorzugtes Ankunftsfenster. Das Restaurant bestätigt die Verfügbarkeit direkt.</span>
             </label>
             <label className="grid gap-1.5 text-sm font-semibold text-slate-700 sm:col-span-2">
               Hinweise für das Restaurant
-              <textarea name="message" placeholder="Allergien, Anlass, Tischwunsch oder Hinweise" className="min-h-28 rounded-xl border border-slate-200 px-4 py-3 text-base font-normal outline-none transition focus:border-slate-500 focus:ring-4 focus:ring-slate-100 sm:text-sm" />
+              <textarea name="message" maxLength={1200} placeholder="Allergien, Anlass, Tischwunsch oder Hinweise" className="min-h-28 rounded-xl border border-slate-200 px-4 py-3 text-base font-normal outline-none transition focus:border-slate-500 focus:ring-4 focus:ring-slate-100 sm:text-sm" />
             </label>
           </div>
           <button className={`luxury-button mt-4 min-h-12 w-full ${themeIdentity.buttonClass} py-3.5 font-semibold text-white shadow-lg`} style={{ backgroundColor: themeIdentity.primary }}>

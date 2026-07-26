@@ -605,14 +605,14 @@ describe("restaurant page", () => {
     requestMock.mockResolvedValueOnce({});
     const { user } = renderWithUser(<RestaurantSite restaurant={bellaNapoli} page="reservations" />);
 
-    await user.type(screen.getByLabelText(/^name$/i), "Giulia Rossi");
+    await user.type(screen.getByLabelText(/^name$/i), "  Giulia Rossi  ");
     await user.type(screen.getByLabelText(/^e-mail$/i), "giulia@example.com");
-    await user.type(screen.getByLabelText(/^telefon$/i), "+49123456");
+    await user.type(screen.getByLabelText(/^telefon$/i), "  +49123456  ");
     await user.type(screen.getByLabelText(/^gäste$/i), "4");
     fireEvent.change(screen.getByLabelText(/gewünschtes datum \/ uhrzeit/i), {
-      target: { value: "2026-07-10T19:30" },
+      target: { value: "2099-07-10T19:30" },
     });
-    await user.type(screen.getByLabelText(/hinweise für das restaurant/i), "Window table, nut allergy.");
+    await user.type(screen.getByLabelText(/hinweise für das restaurant/i), "  Window table, nut allergy.  ");
     await user.click(screen.getByRole("button", { name: /reservierungsanfrage senden/i }));
 
     await waitFor(() => {
@@ -628,7 +628,7 @@ describe("restaurant page", () => {
       email: "giulia@example.com",
       phone: "+49123456",
       party_size: 4,
-      requested_at: "2026-07-10T19:30",
+      requested_at: "2099-07-10T19:30",
       message: "Window table, nut allergy.",
     });
     expect(await screen.findByText(/reservierungsanfrage ist eingegangen/i)).toBeVisible();

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 import PublicShell from "@/components/PublicShell";
 import request from "@/lib/api";
@@ -15,20 +15,40 @@ function parseHours(openingHours: string) {
   }
 }
 
+function getLocalDateTimeInputMin() {
+  const now = new Date();
+  now.setSeconds(0, 0);
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
+function cleanFormString(formData: FormData, field: string) {
+  return String(formData.get(field) || "").trim();
+}
+
 export default function ContactPage() {
   const [status, setStatus] = useState("");
+  const [reservationDateTimeMin, setReservationDateTimeMin] = useState("");
+
+  useEffect(() => {
+    setReservationDateTimeMin(getLocalDateTimeInputMin());
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("Sending...");
     const form = new FormData(event.currentTarget);
-    const payload = Object.fromEntries(form.entries());
+    const partySize = cleanFormString(form, "party_size");
     try {
       await request("/contact", {
         method: "POST",
         body: JSON.stringify({
-          ...payload,
-          party_size: payload.party_size ? Number(payload.party_size) : null,
+          name: cleanFormString(form, "name"),
+          email: cleanFormString(form, "email"),
+          phone: cleanFormString(form, "phone"),
+          party_size: partySize ? Number(partySize) : null,
+          requested_at: cleanFormString(form, "requested_at"),
+          message: cleanFormString(form, "message"),
         }),
       });
       event.currentTarget.reset();
@@ -73,12 +93,12 @@ export default function ContactPage() {
                 <h2 className="mt-3 text-4xl font-semibold">We will save you a seat.</h2>
                 <p className="mt-2 text-sm text-stone-500">Requests are confirmed by our team by phone or email.</p>
                 <div className="mt-8 grid gap-4 sm:grid-cols-2">
-                  <input className={inputClass} name="name" placeholder="Your name" autoComplete="name" required />
-                  <input className={inputClass} name="email" type="email" inputMode="email" autoComplete="email" placeholder="Email address" required />
-                  <input className={inputClass} name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="Phone number" />
+                  <input className={inputClass} name="name" placeholder="Your name" autoComplete="name" required minLength={2} maxLength={120} />
+                  <input className={inputClass} name="email" type="email" inputMode="email" autoComplete="email" placeholder="Email address" required maxLength={255} />
+                  <input className={inputClass} name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={80} placeholder="Phone number" />
                   <input className={inputClass} name="party_size" type="number" inputMode="numeric" min="1" max="100" placeholder="Guests" />
-                  <input className={`${inputClass} sm:col-span-2`} name="requested_at" type="datetime-local" />
-                  <textarea className={`${inputClass} min-h-32 sm:col-span-2`} name="message" placeholder="Anything we should know?" />
+                  <input className={`${inputClass} sm:col-span-2`} name="requested_at" type="datetime-local" min={reservationDateTimeMin || undefined} />
+                  <textarea className={`${inputClass} min-h-32 sm:col-span-2`} name="message" maxLength={1200} placeholder="Anything we should know?" />
                 </div>
                 <button className="mt-5 min-h-12 w-full rounded-xl bg-tomato px-6 py-4 font-semibold text-white hover:bg-red-700">
                   Send reservation request

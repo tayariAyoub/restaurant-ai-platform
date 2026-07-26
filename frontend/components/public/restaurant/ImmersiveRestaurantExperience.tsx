@@ -43,6 +43,7 @@ type ImmersiveRestaurantExperienceProps = {
   onToggleMobile: () => void;
   onCloseMobile: () => void;
   reservationStatus: string;
+  reservationDateTimeMin: string;
   onReserve: (event: FormEvent<HTMLFormElement>) => void;
   onAdd: (item: MenuItem) => void;
 };
@@ -121,14 +122,14 @@ function MenuPage(props: ImmersiveRestaurantExperienceProps & { visual: string }
 }
 
 function ReservationsPage(props: ImmersiveRestaurantExperienceProps & { visual: string }) {
-  const { restaurant, themeIdentity, visual, reservationsEnabled, reservationStatus, onReserve } = props;
+  const { restaurant, themeIdentity, visual, reservationsEnabled, reservationStatus, reservationDateTimeMin, onReserve } = props;
   return (
     <>
       <PageHero restaurant={restaurant} themeIdentity={themeIdentity} visual={visual} eyebrow="Reservierungen" title="Tisch reservieren. Den Abend wirken lassen." copy="Ein fokussierter Weg für Tischanfragen, Uhrzeit, Gästezahl, Allergien und Anlass." />
       <section className="cinematic-chapter px-4 py-16 sm:px-6 lg:py-24">
         <div className="mx-auto max-w-3xl">
           {reservationsEnabled ? (
-            <ReservationForm restaurant={restaurant} themeIdentity={themeIdentity} reservationStatus={reservationStatus} onReserve={onReserve} />
+            <ReservationForm restaurant={restaurant} themeIdentity={themeIdentity} reservationStatus={reservationStatus} reservationDateTimeMin={reservationDateTimeMin} onReserve={onReserve} />
           ) : (
             <div className="cinematic-reservation-panel rounded-[2rem] border border-white/10 p-7">
               <CalendarDays size={24} style={{ color: themeIdentity.primary }} />
@@ -362,11 +363,13 @@ function ReservationForm({
   restaurant,
   themeIdentity,
   reservationStatus,
+  reservationDateTimeMin,
   onReserve,
 }: {
   restaurant: Restaurant;
   themeIdentity: RestaurantThemeIdentity;
   reservationStatus: string;
+  reservationDateTimeMin: string;
   onReserve: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   return (
@@ -377,12 +380,12 @@ function ReservationForm({
         {restaurant.name} confirms every request directly. Share allergies, timing, or an occasion so the team can prepare properly.
       </p>
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <input name="name" required aria-label="Name" placeholder="Name" autoComplete="name" className="cinematic-input" />
-        <input name="email" type="email" required aria-label="E-Mail" placeholder="E-Mail" autoComplete="email" inputMode="email" className="cinematic-input" />
-        <input name="phone" type="tel" aria-label="Telefon" placeholder="Telefon" autoComplete="tel" inputMode="tel" className="cinematic-input" />
-        <input name="party_size" type="number" min="1" aria-label="Gäste" inputMode="numeric" placeholder="Gäste" className="cinematic-input" />
-        <input name="requested_at" type="datetime-local" aria-label="Gewünschtes Datum / Uhrzeit" className="cinematic-input sm:col-span-2" />
-        <textarea name="message" aria-label="Hinweise für das Restaurant" placeholder="Allergien, Anlass, Tischwunsch oder Hinweise" className="cinematic-input min-h-28 sm:col-span-2" />
+        <input name="name" required minLength={2} maxLength={120} aria-label="Name" placeholder="Name" autoComplete="name" className="cinematic-input" />
+        <input name="email" type="email" required maxLength={255} aria-label="E-Mail" placeholder="E-Mail" autoComplete="email" inputMode="email" className="cinematic-input" />
+        <input name="phone" type="tel" maxLength={80} aria-label="Telefon" placeholder="Telefon" autoComplete="tel" inputMode="tel" className="cinematic-input" />
+        <input name="party_size" type="number" min="1" max="100" aria-label="Gäste" inputMode="numeric" placeholder="Gäste" className="cinematic-input" />
+        <input name="requested_at" type="datetime-local" min={reservationDateTimeMin || undefined} aria-label="Gewünschtes Datum / Uhrzeit" className="cinematic-input sm:col-span-2" />
+        <textarea name="message" maxLength={1200} aria-label="Hinweise für das Restaurant" placeholder="Allergien, Anlass, Tischwunsch oder Hinweise" className="cinematic-input min-h-28 sm:col-span-2" />
       </div>
       <button className={`${themeIdentity.buttonClass} mt-4 min-h-12 w-full py-3.5 font-semibold text-white shadow-lg`} style={{ backgroundColor: themeIdentity.primary }}>
         Reservierungsanfrage senden
