@@ -10,7 +10,11 @@ Show owner-visible email notification health on the admin dashboard.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`APPROVED`
+
+Implementation commit: `6903b2b` - `Show dashboard notification health`.
+
+CTO decision: `APPROVED`.
 
 ## Problem
 

@@ -121,3 +121,21 @@ Consequences:
 - Local/demo environments can still use `STORAGE_PROVIDER=local`.
 - Unsupported storage providers remain rejected until implemented.
 - Production upload readiness now requires a future durable storage provider task before real hosted upload use.
+
+## 2026-07-26 - Surface Notification Health In The Dashboard
+
+Decision: Approve RAI-006 on `autonomous/rai-006-notification-health-dashboard`.
+
+Reasoning:
+
+- Public order and reservation/contact requests are saved even when SMTP is missing, but owners need to know whether email alerts are active.
+- Backend logs are not enough for restaurant operations; missed orders and table requests are first-pilot trust failures.
+- The safest scoped improvement is a non-secret dashboard health signal derived from existing notification config.
+
+Consequences:
+
+- `/admin/dashboard` now includes `notification_health`.
+- Owner and super-admin dashboards show configured or missing email alert state.
+- Only safe missing environment variable names are shown; SMTP values and secrets are not exposed.
+- Notification sending behavior is unchanged.
+- Live SMTP deliverability checks, delivery audit history, and test-email actions remain future work.
