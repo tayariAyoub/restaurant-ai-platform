@@ -1,5 +1,5 @@
 {
-  "state": "APPROVED",
+  "state": "READY_FOR_ENGINEERING",
   "allowed_states": [
     "NEEDS_CTO_PLAN",
     "READY_FOR_ENGINEERING",
@@ -10,13 +10,13 @@
     "BLOCKED"
   ],
   "cycle": {
-    "number": 11,
+    "number": 12,
     "attempt": 1,
     "max_attempts": 3,
     "base_branch": "autonomous-integration",
     "integration_branch": "autonomous-integration",
-    "current_task": "RAI-011",
-    "task_branch": "autonomous/rai-011-frontend-lint-gate"
+    "current_task": "RAI-012",
+    "task_branch": "autonomous/rai-012-docker-demo-startup-smoke"
   },
   "roles": {
     "founder": "Ayoub",
@@ -39,7 +39,7 @@
   },
   "last_repository_inspection": {
     "date": "2026-07-26",
-    "branch": "autonomous/rai-011-frontend-lint-gate",
-    "commit": "3209158"
+    "branch": "autonomous-integration",
+    "commit": "e278d92"
   }
 }
