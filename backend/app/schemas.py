@@ -393,6 +393,13 @@ class NotificationHealth(BaseModel):
     message: str
 
 
+class NotificationTestResult(BaseModel):
+    sent: bool
+    status: Literal["sent", "missing_config", "send_failed"]
+    missing_config: list[str] = Field(default_factory=list)
+    message: str
+
+
 class DashboardStats(BaseModel):
     restaurants: int
     owners: int

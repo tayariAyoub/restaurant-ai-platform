@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Generator
 from decimal import Decimal
 
@@ -21,7 +22,7 @@ from app.models import (
     User,
 )
 from app.schemas import UserCreate, UserOut
-from app.services import admin_console
+from app.services import admin_console, notifications
 
 
 @pytest.fixture()
@@ -249,6 +250,97 @@ def test_dashboard_reports_configured_notification_health(
     assert stats.notification_health.status == "configured"
     assert stats.notification_health.missing_config == []
     assert "configured" in stats.notification_health.message
+
+
+def test_notification_test_email_requires_authenticated_admin(client: TestClient) -> None:
+    response = client.post("/admin/notifications/test-email")
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Not authenticated"
+
+
+def test_notification_test_email_reports_missing_config_without_smtp(
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    owner_one, _, _ = users(db)
+    monkeypatch.setattr(notifications.settings, "smtp_host", "")
+    monkeypatch.setattr(notifications.settings, "smtp_from_email", "")
+    monkeypatch.setattr(notifications.settings, "notification_to_email", "")
+
+    def fail_if_called(*_: object, **__: object) -> None:
+        raise AssertionError("SMTP should not be contacted when config is missing")
+
+    monkeypatch.setattr(notifications, "send_email", fail_if_called)
+
+    result = admin.test_notification_email(user=owner_one)
+
+    assert result.sent is False
+    assert result.status == "missing_config"
+    assert result.missing_config == [
+        "SMTP_HOST",
+        "SMTP_FROM_EMAIL",
+        "NOTIFICATION_TO_EMAIL",
+    ]
+    assert "not fully configured" in result.message
+
+
+def test_notification_test_email_sends_when_configured(
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    owner_one, _, _ = users(db)
+    monkeypatch.setattr(notifications.settings, "smtp_host", "smtp.example.com")
+    monkeypatch.setattr(notifications.settings, "smtp_from_email", "alerts@example.com")
+    monkeypatch.setattr(notifications.settings, "notification_to_email", "owner@example.com")
+    monkeypatch.setattr(notifications.settings, "admin_base_url", "https://admin.example.com")
+    sent_messages: list[tuple[str, str]] = []
+
+    def fake_send_email(config: object, subject: str, body: str) -> None:
+        assert getattr(config, "notification_to_email") == "owner@example.com"
+        sent_messages.append((subject, body))
+
+    monkeypatch.setattr(notifications, "send_email", fake_send_email)
+
+    result = admin.test_notification_email(user=owner_one)
+
+    assert result.sent is True
+    assert result.status == "sent"
+    assert result.missing_config == []
+    assert result.message == "Test email sent to the configured notification inbox."
+    assert sent_messages
+    subject, body = sent_messages[0]
+    assert subject == "RestaurantAI notification test"
+    assert "Manual notification test" in body
+    assert "Owner One <owner-one@example.com>" in body
+    assert "https://admin.example.com/admin/dashboard" in body
+
+
+def test_notification_test_email_returns_safe_failure_when_smtp_fails(
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    owner_one, _, _ = users(db)
+    monkeypatch.setattr(notifications.settings, "smtp_host", "smtp.example.com")
+    monkeypatch.setattr(notifications.settings, "smtp_from_email", "alerts@example.com")
+    monkeypatch.setattr(notifications.settings, "notification_to_email", "owner@example.com")
+
+    def fail_send_email(*_: object, **__: object) -> None:
+        raise RuntimeError("simulated SMTP password secret leak")
+
+    monkeypatch.setattr(notifications, "send_email", fail_send_email)
+
+    with caplog.at_level(logging.ERROR, logger="restaurantai.notifications"):
+        result = admin.test_notification_email(user=owner_one)
+
+    assert result.sent is False
+    assert result.status == "send_failed"
+    assert result.missing_config == []
+    assert "could not be sent" in result.message
+    assert "secret" not in result.message.lower()
+    assert "Failed to send notification test email" in caplog.text
+    assert "secret" not in caplog.text.lower()
 
 
 def test_users_list_requires_super_admin_dependency(client: TestClient) -> None:

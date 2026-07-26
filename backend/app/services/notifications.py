@@ -46,6 +46,57 @@ def notify_new_contact_request(restaurant: Restaurant, request: ContactRequest) 
     return send_notification("reservation", subject, body)
 
 
+def send_test_notification(
+    requested_by_email: str,
+    requested_by_name: str = "",
+    config: Any = settings,
+) -> dict[str, object]:
+    missing = missing_notification_config(config)
+    if missing:
+        logger.info(
+            "Skipping notification test email: missing %s.",
+            ", ".join(missing),
+        )
+        return {
+            "sent": False,
+            "status": "missing_config",
+            "missing_config": missing,
+            "message": "Email alerts are not fully configured. Add the missing settings before sending a test email.",
+        }
+
+    subject = "RestaurantAI notification test"
+    body = "\n".join(
+        [
+            "RestaurantAI notification test",
+            "Type: Manual notification test",
+            f"Requested by: {format_requester(requested_by_email, requested_by_name)}",
+            "Purpose: Verify that new order and reservation alerts reach the configured inbox.",
+            admin_dashboard_hint(config),
+        ]
+    )
+
+    try:
+        send_email(config, subject, body)
+    except Exception:
+        logger.error(
+            "Failed to send notification test email. Check SMTP credentials, network access, and provider logs."
+        )
+        return {
+            "sent": False,
+            "status": "send_failed",
+            "missing_config": [],
+            "message": "Test email could not be sent. Check SMTP credentials, network access, and backend logs.",
+        }
+
+    logger.info("Sent notification test email.")
+    return {
+        "sent": True,
+        "status": "sent",
+        "missing_config": [],
+        "message": "Test email sent to the configured notification inbox.",
+    }
+
+
 def send_notification(kind: str, subject: str, body: str, config: Any = settings) -> bool:
     missing = missing_notification_config(config)
     if missing:
@@ -111,6 +162,21 @@ def admin_hint(section: str, restaurant_id: int) -> str:
     if not base_url:
         return "Admin: Open the RestaurantAI admin dashboard to review this request."
     return f"Admin: {base_url}/admin/restaurants/{restaurant_id}/{section}"
+
+
+def admin_dashboard_hint(config: Any = settings) -> str:
+    base_url = clean(getattr(config, "admin_base_url", "")).rstrip("/")
+    if not base_url:
+        return "Admin: Open the RestaurantAI admin dashboard to review notification settings."
+    return f"Admin: {base_url}/admin/dashboard"
+
+
+def format_requester(email: str, name: str = "") -> str:
+    clean_email = clean(email)
+    clean_name = clean(name)
+    if clean_name and clean_email:
+        return f"{clean_name} <{clean_email}>"
+    return clean_email or clean_name or "RestaurantAI admin user"
 
 
 def format_price(value: object) -> str:

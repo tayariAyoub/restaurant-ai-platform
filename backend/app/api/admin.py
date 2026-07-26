@@ -42,6 +42,7 @@ from app.schemas import (
     ReservationStatusUpdate,
     MessageOut,
     MessageReviewUpdate,
+    NotificationTestResult,
     RestaurantCreate,
     RestaurantFaqCreate,
     RestaurantFaqFromMessageCreate,
@@ -58,6 +59,7 @@ from app.schemas import (
 from app.services import admin_chat, admin_console, analytics, delivery, documents as document_service
 from app.services import faqs as faq_service, guest_activity
 from app.services import loading_video, menu
+from app.services import notifications
 from app.services import orders as order_service
 from app.services import restaurant_images
 from app.services import restaurants as restaurant_service
@@ -70,6 +72,18 @@ def dashboard(
     db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> DashboardStats:
     return admin_console.build_dashboard_stats(db, user)
+
+
+@router.post("/notifications/test-email", response_model=NotificationTestResult)
+def test_notification_email(
+    user: User = Depends(get_current_user),
+) -> NotificationTestResult:
+    return NotificationTestResult(
+        **notifications.send_test_notification(
+            requested_by_email=user.email,
+            requested_by_name=user.name,
+        )
+    )
 
 
 @router.get("/users", response_model=list[UserOut])

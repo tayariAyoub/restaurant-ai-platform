@@ -226,7 +226,7 @@ Create `.env` from `.env.example`. Never commit `.env`.
 | `NOTIFICATION_TO_EMAIL` | Recipient for new order and reservation notifications |
 | `ADMIN_BASE_URL` | Optional admin URL used in notification emails, for example `https://app.example.com` |
 
-If SMTP settings are missing or sending fails, customer orders and reservation requests are still accepted and the backend logs the notification issue.
+If SMTP settings are missing or sending fails, customer orders and reservation requests are still accepted and the backend logs the notification issue. When the settings are configured, use the admin dashboard email-alert panel to send a test email before accepting real customer requests.
 
 Generate a strong JWT secret in PowerShell:
 

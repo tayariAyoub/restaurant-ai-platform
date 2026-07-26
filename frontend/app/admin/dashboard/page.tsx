@@ -11,6 +11,7 @@ import {
   DollarSign,
   Image as ImageIcon,
   LayoutTemplate,
+  Loader2,
   MailCheck,
   type LucideIcon,
   Menu,
@@ -29,7 +30,7 @@ import RestaurantOverviewCard from "@/components/admin/RestaurantOverviewCard";
 import SetupProgress from "@/components/admin/SetupProgress";
 import { adminRequest } from "@/lib/api";
 import { getToken } from "@/lib/auth";
-import type { ContactRequest, Conversation, DashboardStats, Restaurant, RestaurantOrder, RestaurantOverview, User } from "@/lib/types";
+import type { ContactRequest, Conversation, DashboardStats, NotificationTestResult, Restaurant, RestaurantOrder, RestaurantOverview, User } from "@/lib/types";
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -39,6 +40,8 @@ export default function DashboardPage() {
   const [ownerReservations, setOwnerReservations] = useState<ContactRequest[]>([]);
   const [ownerConversations, setOwnerConversations] = useState<Conversation[]>([]);
   const [operationsLoading, setOperationsLoading] = useState(false);
+  const [notificationTestSending, setNotificationTestSending] = useState(false);
+  const [notificationTestResult, setNotificationTestResult] = useState<NotificationTestResult | null>(null);
   const [me, setMe] = useState<User | null>(null);
   const [error, setError] = useState("");
 
@@ -74,6 +77,27 @@ export default function DashboardPage() {
       })
       .catch((loadError) => setError(loadError instanceof Error ? loadError.message : "Could not load dashboard."));
   }, []);
+
+  async function sendNotificationTest() {
+    if (notificationTestSending) return;
+    setNotificationTestSending(true);
+    setNotificationTestResult(null);
+    try {
+      const result = await adminRequest<NotificationTestResult>("/admin/notifications/test-email", getToken(), {
+        method: "POST",
+      });
+      setNotificationTestResult(result);
+    } catch (testError) {
+      setNotificationTestResult({
+        sent: false,
+        status: "send_failed",
+        missing_config: [],
+        message: testError instanceof Error ? testError.message : "Test email could not be sent.",
+      });
+    } finally {
+      setNotificationTestSending(false);
+    }
+  }
 
   if (error) {
     return (
@@ -135,7 +159,12 @@ export default function DashboardPage() {
                 Loading today&apos;s restaurant activity...
               </div>
             )}
-            <NotificationHealthPanel health={stats.notification_health} />
+            <NotificationHealthPanel
+              health={stats.notification_health}
+              testResult={notificationTestResult}
+              testSending={notificationTestSending}
+              onSendTest={sendNotificationTest}
+            />
             <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
               {ownerCards.map(([label, value, Icon, color]) => <StatCard key={label} label={label} value={value} icon={Icon} color={color} />)}
             </div>
@@ -323,7 +352,12 @@ export default function DashboardPage() {
         {cards.map(([label, value, Icon, color]) => <StatCard key={label} label={label} value={value} icon={Icon} color={color} />)}
       </div>
 
-      <NotificationHealthPanel health={stats.notification_health} />
+      <NotificationHealthPanel
+        health={stats.notification_health}
+        testResult={notificationTestResult}
+        testSending={notificationTestSending}
+        onSendTest={sendNotificationTest}
+      />
 
       <section className="mt-8 rounded-2xl border border-black/5 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -427,9 +461,24 @@ function ReadinessWarning({ label, value }: { label: string; value: number }) {
   );
 }
 
-function NotificationHealthPanel({ health }: { health: DashboardStats["notification_health"] }) {
+function NotificationHealthPanel({
+  health,
+  testResult,
+  testSending,
+  onSendTest,
+}: {
+  health: DashboardStats["notification_health"];
+  testResult: NotificationTestResult | null;
+  testSending: boolean;
+  onSendTest: () => void;
+}) {
   const ready = health.enabled && health.status === "configured";
   const missing = health.missing_config.join(", ");
+  const resultTone = testResult?.sent
+    ? "border-green-200 bg-white/70 text-green-800"
+    : testResult?.status === "send_failed"
+      ? "border-red-200 bg-red-50 text-red-800"
+      : "border-amber-200 bg-white/70 text-amber-900";
 
   return (
     <section className={`mt-6 rounded-2xl border p-5 shadow-sm ${ready ? "border-green-100 bg-green-50 text-green-900" : "border-amber-100 bg-amber-50 text-amber-950"}`}>
@@ -450,9 +499,27 @@ function NotificationHealthPanel({ health }: { health: DashboardStats["notificat
             )}
           </div>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-bold ${ready ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
-          {ready ? "Configured" : "Action needed"}
-        </span>
+        <div className="flex flex-col items-stretch gap-2 sm:items-end">
+          <span className={`rounded-full px-3 py-1 text-center text-xs font-bold ${ready ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>
+            {ready ? "Configured" : "Action needed"}
+          </span>
+          <button
+            type="button"
+            onClick={onSendTest}
+            disabled={!ready || testSending}
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60 ${
+              ready ? "bg-slate-950 text-white hover:bg-slate-800" : "bg-white/70 text-amber-900"
+            }`}
+          >
+            {testSending ? <Loader2 size={16} className="animate-spin" /> : <MailCheck size={16} />}
+            {testSending ? "Sending test..." : ready ? "Send test email" : "Configure SMTP first"}
+          </button>
+          {testResult && (
+            <p role="status" className={`max-w-xs rounded-xl border px-3 py-2 text-xs font-semibold leading-5 ${resultTone}`}>
+              {testResult.message}
+            </p>
+          )}
+        </div>
       </div>
     </section>
   );

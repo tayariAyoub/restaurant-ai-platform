@@ -213,6 +213,13 @@ export type DashboardStats = {
   };
 };
 
+export type NotificationTestResult = {
+  sent: boolean;
+  status: "sent" | "missing_config" | "send_failed";
+  missing_config: string[];
+  message: string;
+};
+
 export type OrderItem = {
   id: number;
   menu_item_id: number | null;

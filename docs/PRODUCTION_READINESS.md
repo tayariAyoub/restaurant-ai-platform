@@ -124,7 +124,7 @@ Optional but recommended:
 | `AUTH_COOKIE_SECURE` | Must be `true` if cookie auth is enabled in production. |
 | `AUTH_COOKIE_SAMESITE` | Use `lax` or `strict` unless a cross-site deployment explicitly requires `none` with secure cookies. |
 
-Order and reservation creation must not depend on email delivery. If notification settings are incomplete or SMTP fails, RestaurantAI logs the issue and keeps the customer request successful.
+Order and reservation creation must not depend on email delivery. If notification settings are incomplete or SMTP fails, RestaurantAI logs the issue and keeps the customer request successful. After configuring SMTP, use the admin dashboard email-alert panel to send a test email before accepting real customer requests.
 
 For production admin sessions, set both backend `AUTH_COOKIE_ENABLED=true` and frontend `NEXT_PUBLIC_AUTH_COOKIE_ENABLED=true` before building the frontend. The backend cookie must be `Secure` behind HTTPS.
 

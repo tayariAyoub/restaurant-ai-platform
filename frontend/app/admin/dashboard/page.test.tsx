@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
@@ -162,15 +162,28 @@ function mockDashboardRequests({
   stats,
   user,
   restaurants = [overview],
+  notificationTestResult = {
+    sent: true,
+    status: "sent" as const,
+    missing_config: [],
+    message: "Test email sent to the configured notification inbox.",
+  },
 }: {
   stats: DashboardStats;
   user: User;
   restaurants?: RestaurantOverview[];
+  notificationTestResult?: {
+    sent: boolean;
+    status: "sent" | "missing_config" | "send_failed";
+    missing_config: string[];
+    message: string;
+  };
 }) {
-  adminRequestMock.mockImplementation((path: string) => {
+  adminRequestMock.mockImplementation((path: string, _token: string, options?: RequestInit) => {
     if (path === "/admin/dashboard") return Promise.resolve(stats);
     if (path === "/admin/restaurants-overview") return Promise.resolve(restaurants);
     if (path === "/auth/me") return Promise.resolve(user);
+    if (path === "/admin/notifications/test-email" && options?.method === "POST") return Promise.resolve(notificationTestResult);
     if (path === "/admin/restaurants/11") return Promise.resolve(restaurant);
     if (path === "/admin/restaurants/11/orders") return Promise.resolve([]);
     if (path === "/admin/restaurants/11/reservations") return Promise.resolve([] satisfies ContactRequest[]);
@@ -201,6 +214,7 @@ describe("admin dashboard notification health", () => {
     expect(await screen.findByRole("heading", { name: "Email alerts need setup" })).toBeVisible();
     expect(screen.getByText(/saved in RestaurantAI/i)).toBeVisible();
     expect(screen.getByText(/SMTP_HOST, SMTP_FROM_EMAIL, NOTIFICATION_TO_EMAIL/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Configure SMTP first" })).toBeDisabled();
     expect(screen.queryByText(/password/i)).not.toBeInTheDocument();
   });
 
@@ -221,5 +235,57 @@ describe("admin dashboard notification health", () => {
     expect(await screen.findByRole("heading", { name: "Email alerts ready" })).toBeVisible();
     expect(screen.getByText(/new public orders and reservation requests/i)).toBeVisible();
     expect(screen.getByText("Configured")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Send test email" })).toBeEnabled();
+  });
+
+  it("lets an owner send a notification test email from the dashboard", async () => {
+    mockDashboardRequests({
+      user: owner,
+      stats: dashboardStats({
+        enabled: true,
+        status: "configured",
+        missing_config: [],
+        message: "Email alerts are configured for new public orders and reservation requests.",
+      }),
+    });
+
+    const { user } = renderWithUser(<DashboardPage />);
+
+    const button = await screen.findByRole("button", { name: "Send test email" });
+    await user.click(button);
+
+    await waitFor(() => {
+      expect(adminRequestMock).toHaveBeenCalledWith(
+        "/admin/notifications/test-email",
+        "token-123",
+        { method: "POST" },
+      );
+    });
+    expect(await screen.findByRole("status")).toHaveTextContent("Test email sent to the configured notification inbox.");
+  });
+
+  it("shows a safe failure message when the notification test action fails", async () => {
+    mockDashboardRequests({
+      user: superAdmin,
+      restaurants: [],
+      stats: dashboardStats({
+        enabled: true,
+        status: "configured",
+        missing_config: [],
+        message: "Email alerts are configured for new public orders and reservation requests.",
+      }),
+      notificationTestResult: {
+        sent: false,
+        status: "send_failed",
+        missing_config: [],
+        message: "Test email could not be sent. Check SMTP credentials, network access, and backend logs.",
+      },
+    });
+
+    const { user } = renderWithUser(<DashboardPage />);
+
+    await user.click(await screen.findByRole("button", { name: "Send test email" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("Test email could not be sent.");
   });
 });
