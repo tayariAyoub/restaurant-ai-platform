@@ -10,7 +10,7 @@ Perform an integrated pilot readiness re-audit after production CSP.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`APPROVED`
 
 ## Problem
 

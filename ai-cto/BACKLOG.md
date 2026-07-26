@@ -15,9 +15,10 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
    - Value: proves real restaurant media survives production hosting and is browser-accessible.
    - Status: requires founder/operator infrastructure and credentials before autonomous verification can run.
 
-3. Perform an integrated pilot readiness re-audit after RAI-017.
-   - Evidence: RAI-017 closes the CSP blocker, while legal/operator approval and real S3/CDN verification still remain unresolved.
-   - Value: gives Ayoub an updated, repository-backed go/no-go verdict before deciding whether the next autonomous task should continue technical hardening or wait for founder-only inputs.
+3. Create and run a real pilot environment preflight after founder/operator inputs exist.
+   - Evidence: RAI-018 found no critical/high autonomous technical blocker, but hosted pilot readiness still needs real secrets, HTTPS, SMTP, admin credentials, database migration, S3/CDN, backup, rollback, and support-plan verification.
+   - Value: converts current repository readiness into a real go/no-go decision for a specific pilot environment.
+   - Status: requires founder/operator environment values and infrastructure.
 
 4. Reduce visible lint warning backlog with targeted component tasks.
    - Evidence: RAI-011 restored lint with `0 errors` and `71 warnings`, mostly image optimization, unused variables, set-state-in-effect, and exhaustive-deps.
@@ -101,6 +102,9 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - RAI-017: Add a production Content Security Policy for the Next.js frontend.
   - Completed on branch `autonomous/rai-017-production-csp`.
   - Evidence: production Next.js responses now include a CSP header; CSP source construction is unit-tested; Playwright verifies public/admin pages run under CSP without console violations; configured extra sources must be explicit HTTPS origins and cannot use wildcards or production `unsafe-eval`.
+- RAI-018: Perform an integrated pilot readiness re-audit after production CSP.
+  - Completed on branch `autonomous/rai-018-pilot-readiness-reaudit`.
+  - Evidence: `ai-cto/RELEASE_READINESS_AUDIT.md` now records the current verdict: founder-led local/private demo is `READY_WITH_PRECHECKS`, controlled hosted private pilot remains `NOT_READY`, broader public production launch remains `NOT_READY`, and no critical/high autonomous technical blocker justifies automatic RAI-019.
 
 ## Later
 

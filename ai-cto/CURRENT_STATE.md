@@ -2,11 +2,19 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-017-production-csp`.
+Branch inspected: `autonomous/rai-018-pilot-readiness-reaudit`.
 
-Latest implementation commit inspected: `2c193cb` - `Clarify CSP source environment guidance`.
+Latest implementation commit inspected: `295c58b` - `Clarify audit final check evidence`.
 
 Current product readiness verdict: `NOT_READY_FOR_PILOT`.
+
+RAI-018 readiness detail:
+
+- founder-led local/private demo: `READY_WITH_PRECHECKS`;
+- controlled hosted private pilot with one real restaurant: `NOT_READY`;
+- broader public production launch: `NOT_READY`;
+- no critical/high autonomous technical blocker was found after RAI-017;
+- automatic RAI-019 work should not start until Ayoub provides founder/operator legal, infrastructure, credential, or production environment inputs, or explicitly selects a next autonomous task.
 
 ## Repository Evidence
 

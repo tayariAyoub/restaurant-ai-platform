@@ -361,3 +361,25 @@ Consequences:
 - A nonce-based CSP remains a future architecture task, not part of RAI-017.
 - Product readiness remains `NOT_READY_FOR_PILOT` because legal/operator approval and real S3/CDN infrastructure verification still require founder/operator inputs and a fresh pilot readiness re-audit.
 - The next autonomous task should be RAI-018, an integrated pilot readiness re-audit.
+
+## 2026-07-26 - Re-Audit Pilot Readiness After Production CSP
+
+Decision: Approve RAI-018 on `autonomous/rai-018-pilot-readiness-reaudit`.
+
+Reasoning:
+
+- The RAI-010 release audit was stale after RAI-011 through RAI-017 closed several old blockers.
+- Current local validation passed across backend, frontend lint, frontend tests, TypeScript, frontend build, Playwright browser smoke, Docker Compose config, and CTO JSON/diff checks.
+- The updated audit gives a more precise verdict:
+  - founder-led local/private demo is `READY_WITH_PRECHECKS`;
+  - controlled hosted private pilot with one real restaurant is `NOT_READY`;
+  - broader public production launch is `NOT_READY`.
+- The audit found no critical/high autonomous technical blocker after RAI-017.
+- The highest remaining blockers require founder/operator legal, infrastructure, credential, production environment, or business inputs.
+
+Consequences:
+
+- Do not start RAI-019 automatically.
+- Automatic coding should pause until Ayoub provides founder/operator inputs or explicitly selects another autonomous task.
+- The next useful work after founder inputs is likely real legal/operator handoff, real S3/CDN verification, or real pilot environment preflight.
+- No merge into `main`, merge into `ai-production-saas-upgrade`, deployment, legal fact change, customer communication, or destructive operation is authorized.
