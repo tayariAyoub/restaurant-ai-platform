@@ -2,16 +2,16 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-010-release-readiness-audit`.
+Branch inspected: `autonomous/rai-011-frontend-lint-gate`.
 
-Latest implementation commit inspected: `3c13eac` - `Add release readiness audit`.
+Latest implementation commit inspected: `3209158` - `Restore frontend lint gate`.
 
 Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
 ## Repository Evidence
 
 - The repository contains a Next.js/React frontend, FastAPI backend, Alembic migrations, Docker Compose configuration, and GitHub Actions CI.
-- Frontend: Next.js 16, React 19, TypeScript, Tailwind CSS, Vitest.
+- Frontend: Next.js 16, React 19, TypeScript, Tailwind CSS, Vitest, ESLint.
 - Backend: FastAPI, SQLAlchemy, PostgreSQL with pgvector, Alembic, pytest.
 - `CONTRIBUTING.md` and `docs/GITHUB_WORKFLOW.md` describe `ai-production-saas-upgrade` as the protected working branch.
 - Autonomous development uses `autonomous-integration` as the approved-task base branch.
@@ -55,16 +55,16 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - Upload storage is currently local-only through `StorageService` and `STORAGE_PROVIDER=local`.
 - RAI-009 adds backend route-level smoke coverage for the first-demo path from owner login to public reservation/order submission, order tracking, and owner dashboard visibility.
 
-## Testing Evidence
+## Testing And Quality Evidence
 
 - Backend has tests covering tenant safety, security hardening, auth cookies, CSRF, rate limits, storage, migrations, admin console, admin restaurants, images, documents, loading video, reliability, knowledge flows, and backend demo smoke flow.
 - Frontend has tests covering public restaurant pages, production demo fallback, login, cookie-aware auth helpers, admin API request headers/credentials, AdminShell cookie gating, RestaurantSite, Wise & Ayo reservations, ChatWidget, admin components, visual builder, menu builder, theme engine, and schema/theme utilities.
-- Latest RAI-010 validation:
-  - `python -m pytest`: passed, `199 passed`.
+- RAI-011 restores a real frontend lint gate:
+  - `pnpm.cmd lint`: passed with `0 errors`, `71 warnings`.
   - `pnpm.cmd test`: passed, `27 files`, `156 tests`.
   - `pnpm.cmd exec tsc --noEmit`: passed.
   - `pnpm.cmd build`: passed.
-  - `pnpm.cmd lint`: failed because the configured `next lint` script is incompatible with the installed Next.js 16 setup.
+- CI now runs `pnpm run lint` before frontend tests/build.
 
 ## Production Readiness Evidence
 
@@ -77,10 +77,10 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
 ## Known Current Risks From Evidence
 
-- The configured frontend lint gate fails and must be fixed before claiming full frontend validation is green.
+- Docker/local demo startup still needs an isolated live startup smoke after the README correction.
 - Legal pages are placeholders and must be operator-reviewed before any public real-restaurant launch.
 - Production upload storage is blocked while only local storage exists; a durable provider is still required before real hosted upload use.
-- Docker/local demo startup still needs an isolated live startup smoke after the README correction.
+- Lint now passes, but warnings remain for image optimization, unused variables, set-state-in-effect, and exhaustive dependencies.
 - Cookie-auth admin mutations now have backend Origin/Referer enforcement, but this is not a full synchronizer-token CSRF system and deployments must preserve those headers.
 - Bearer/localStorage admin auth remains available by default for local development and compatibility.
 - Notification configuration health is visible, but live SMTP deliverability, delivery audit history, and a test-email action are not implemented.

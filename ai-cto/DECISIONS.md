@@ -213,3 +213,25 @@ Consequences:
 - The next autonomous task should prioritize the broken frontend lint gate unless a higher-severity blocker appears.
 - The active backlog now starts with lint, Docker startup smoke, durable upload storage, legal handoff, browser E2E, and notification deliverability.
 - No merge to `main`, merge to `ai-production-saas-upgrade`, deployment, force-push, legal content change, customer communication, or destructive database operation is authorized by this decision.
+
+## 2026-07-26 - Restore Frontend Lint Gate For Next.js 16
+
+Decision: Approve RAI-011 on `autonomous/rai-011-frontend-lint-gate`.
+
+Reasoning:
+
+- RAI-010's highest safe blocker was that `pnpm.cmd lint` failed before source analysis because the project still used `next lint`.
+- The frontend is on Next.js 16.2.9, so the maintainable path is direct ESLint execution with flat config.
+- RAI-011 adds `eslint@9.39.5` and `eslint-config-next@16.2.9`, replaces the lint script with `eslint .`, and adds a CI lint step before frontend tests/build.
+- Lint source coverage remains meaningful for `app`, `components`, `lib`, tests, and config files.
+- Ignored paths are limited to generated/build/cache artifacts.
+- Blocking lint errors were fixed without broad refactors or mass suppressions.
+- `react-hooks/set-state-in-effect` remains visible as a warning because making it a hard error during first lint adoption would force broad UI data-flow refactors outside RAI-011.
+
+Consequences:
+
+- The broken frontend lint gate is closed.
+- CI will now fail on ESLint errors.
+- Remaining lint warnings become visible backlog, not hidden release blockers.
+- The product remains `NOT_READY_FOR_PILOT` because Docker startup verification, durable storage, and legal/operator handoff remain open.
+- The next autonomous task should prioritize isolated Docker demo startup verification.

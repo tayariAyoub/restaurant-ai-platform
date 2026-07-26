@@ -1,37 +1,55 @@
 # CTO Review
 
-Task: RAI-010 - Integrated release-readiness audit for a controlled first restaurant pilot
+Task: RAI-011 - Restore a real frontend lint quality gate
 
-Branch: `autonomous/rai-010-release-readiness-audit`
+Branch: `autonomous/rai-011-frontend-lint-gate`
 
-Implementation commit reviewed: `3c13eac`
+Implementation commit reviewed: `3209158`
 
 Review date: 2026-07-26
 
 Decision: `APPROVED`
 
-Product readiness verdict: `NOT_READY_FOR_PILOT`
+Product readiness verdict after this task: `NOT_READY_FOR_PILOT`
 
 ## Review Evidence
 
-- Inspected the committed diff against `a683296` on `autonomous-integration`.
-- Confirmed changed files are limited to CTO audit/report/state files, README demo-startup documentation, production demo fallback behavior, and tests for that behavior.
-- Confirmed no backend route path, database schema, migration, auth contract, public order/reservation payload, pricing, billing, DNS/domain, legal-document content guarantee, deployment, customer communication, or production secret changed.
-- Confirmed the audit document includes the required final verdict, system evidence, test/build evidence, core-flow matrix, security findings, migration/data findings, infrastructure findings, UX/mobile/accessibility notes, blockers, conditions, non-blocking improvements, recommended next tasks, and exact command evidence.
-- Confirmed the final product verdict is correctly negative because `pnpm.cmd lint` fails and RAI-010 decision rules require `NOT_READY_FOR_PILOT` when full frontend validation fails.
-- Confirmed the production demo fallback fix is appropriate: mock restaurant content in production now requires explicit `NEXT_PUBLIC_DEMO_FALLBACK=true`.
-- Confirmed fallback tests were updated to prove production default behavior does not silently render Bella Napoli or Wise & Ayo without explicit opt-in.
-- Confirmed the TypeScript test fixture fix is narrow and does not change runtime product behavior.
-- Confirmed the README correction aligns local demo instructions with Docker Compose safe defaults.
+- Inspected the committed diff against `7825cb5` on `autonomous-integration`.
+- Confirmed `frontend/package.json` no longer uses `next lint`; it now runs `eslint .`.
+- Confirmed ESLint packages were added instead of downgrading Next.js or restoring obsolete behavior.
+- Confirmed `frontend/eslint.config.mjs` uses `eslint-config-next/core-web-vitals` and `eslint-config-next/typescript`.
+- Confirmed lint ignores are limited to generated/build/cache outputs: `.next`, `build`, `coverage`, `out`, and `next-env.d.ts`.
+- Confirmed application source directories such as `app`, `components`, and `lib` remain covered.
+- Confirmed CI now runs `pnpm run lint` before frontend tests/build.
+- Confirmed no backend code, API contracts, auth behavior, tenant isolation, schemas, migrations, legal content, pricing, domains, deployment, or production secrets changed.
+- Confirmed source fixes were narrow: JSX text entities, dynamic renderer `createElement`, effect/declaration ordering, and config default export cleanup.
+
+## Rule And Suppression Review
+
+- No blanket application-source ignore was introduced.
+- No mass `eslint-disable` comments were introduced.
+- No lint command no-op or always-success replacement was introduced.
+- `react-hooks/set-state-in-effect` was lowered from error to warning. CTO accepts this for initial lint adoption because the warnings remain visible in local and CI output, and fixing all existing client-side data-loading/local-storage effects would be a broader UI/data-flow refactor than RAI-011 allowed.
+- Core hooks coverage remains active, including `react-hooks/exhaustive-deps` warnings and the broader Next/React/TypeScript lint baseline.
 
 ## Validation Reviewed
 
-Backend:
+Install and dependency health:
 
-- `python -m pytest`
-- Passed: `199 passed`.
+- `pnpm.cmd install --frozen-lockfile`
+- Passed.
+- `pnpm.cmd peers check`
+- Passed with no peer issues.
+- Next.js: `v16.2.9`.
+- ESLint: `v9.39.5`.
+- `eslint-config-next`: `16.2.9`.
 
-Frontend:
+Frontend lint:
+
+- `pnpm.cmd lint`
+- Passed: `0 errors`, `71 warnings`.
+
+Frontend tests:
 
 - `pnpm.cmd test`
 - Passed: `27 files`, `156 tests`.
@@ -44,12 +62,7 @@ TypeScript:
 Production build:
 
 - `pnpm.cmd build`
-- Passed.
-
-Lint:
-
-- `pnpm.cmd lint`
-- Failed with the known release blocker: `next lint` is not a valid quality gate in the current Next.js 16 setup.
+- Passed and generated `16/16` static pages.
 
 Housekeeping:
 
@@ -58,17 +71,21 @@ Housekeeping:
 - `python -m json.tool ai-cto/RUN_STATE.json`
 - Passed.
 
+Backend:
+
+- Not required. No backend or shared backend operational files changed.
+
 ## Risk Review
 
-The implementation is approved because it documents the release state honestly and fixes two small high-risk issues without exceeding scope. The product itself is not pilot-ready.
+This task closes the highest safe RAI-010 blocker: the frontend lint quality gate is no longer broken. CI will now catch ESLint errors before tests/build.
 
-The highest next engineering task is the broken frontend lint gate. Until it is fixed, RestaurantAI cannot claim full frontend validation is green. Durable production upload storage, legal/operator content, and an isolated Docker startup smoke also remain pilot blockers.
+The product is still not ready for pilot because remaining RAI-010 blockers are still open: verified Docker demo startup, durable production upload storage, and founder/operator legal content. The next autonomous task should prioritize verified Docker demo startup because it can be tested safely without paid infrastructure.
 
 ## Follow-Up Required
 
-- Start RAI-011 from `autonomous-integration`.
-- Select the lint quality-gate blocker unless a more severe repository-evidenced blocker appears.
+- Start RAI-012 from updated `autonomous-integration`.
+- Prioritize isolated Docker demo startup verification.
+- Keep remaining lint warnings as visible backlog, especially image optimization, unused variables, effect state updates, and exhaustive dependencies.
 - Do not merge into `main` or `ai-production-saas-upgrade`.
 - Do not deploy.
-- Do not alter legal content without founder approval.
-- Preserve the RAI-010 task branch for founder review.
+- Preserve the RAI-011 task branch for founder review.
