@@ -1,5 +1,5 @@
 {
-  "state": "APPROVED",
+  "state": "READY_FOR_REVIEW",
   "allowed_states": [
     "NEEDS_CTO_PLAN",
     "READY_FOR_ENGINEERING",
@@ -10,11 +10,11 @@
     "BLOCKED"
   ],
   "cycle": {
-    "number": 3,
+    "number": 4,
     "attempt": 1,
     "max_attempts": 3,
-    "current_task": "RAI-003",
-    "task_branch": "autonomous/rai-003-tenant-media-isolation"
+    "current_task": "RAI-004",
+    "task_branch": "autonomous/rai-004-alembic-startup-safety"
   },
   "roles": {
     "founder": "Ayoub",
@@ -37,7 +37,7 @@
   },
   "last_repository_inspection": {
     "date": "2026-07-26",
-    "branch": "autonomous/rai-003-tenant-media-isolation",
-    "commit": "9a468a8"
+    "branch": "autonomous/rai-004-alembic-startup-safety",
+    "commit": "fe3229a"
   }
 }

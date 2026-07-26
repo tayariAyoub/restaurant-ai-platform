@@ -85,7 +85,7 @@ The backend requires these values:
 | `FRONTEND_ORIGIN` | Yes | Preferred CORS origin, for example `https://your-domain.com`. Do not use `*` in production. |
 | `FRONTEND_URL` | Compatible fallback | Existing deployments can keep using this, but `FRONTEND_ORIGIN` is preferred for new production config. |
 | `STORAGE_PROVIDER` | Yes | Currently supports `local` only. |
-| `AUTO_MIGRATE_ON_STARTUP` | Local only | Keep `true` for local demos. Set `false` in production and run Alembic explicitly. |
+| `AUTO_MIGRATE_ON_STARTUP` | Local only | Explicit local/demo compatibility bridge. Keep unset or `false` in production and run Alembic explicitly. |
 
 Frontend/public URL variables:
 

@@ -58,6 +58,67 @@ def make_health_config(app_env: str, auto_migrate_on_startup: bool | None):
     )
 
 
+class FakeStartupConnection:
+    def __init__(self, statements: list[str]):
+        self.statements = statements
+
+    def execute(self, statement):
+        self.statements.append(str(statement))
+
+
+class FakeStartupBegin:
+    def __init__(self, engine: "FakeStartupEngine"):
+        self.engine = engine
+
+    def __enter__(self):
+        self.engine.begin_calls += 1
+        return FakeStartupConnection(self.engine.executed_statements)
+
+    def __exit__(self, exc_type, exc, traceback):
+        return False
+
+
+class FakeStartupEngine:
+    def __init__(self, dialect_name: str):
+        self.dialect = SimpleNamespace(name=dialect_name)
+        self.begin_calls = 0
+        self.executed_statements: list[str] = []
+
+    def begin(self):
+        return FakeStartupBegin(self)
+
+
+def patch_startup_dependencies(
+    monkeypatch,
+    app_env: str,
+    auto_migrate_on_startup: bool | None,
+    dialect_name: str = "sqlite",
+):
+    import app.main as main
+
+    fake_engine = FakeStartupEngine(dialect_name)
+    create_all_calls = []
+    upgrade_calls = []
+
+    monkeypatch.setattr(
+        main,
+        "settings",
+        SimpleNamespace(
+            app_env=app_env,
+            auto_migrate_on_startup=auto_migrate_on_startup,
+        ),
+    )
+    monkeypatch.setattr(main, "engine", fake_engine)
+    monkeypatch.setattr(
+        main.Base.metadata,
+        "create_all",
+        lambda bind: create_all_calls.append(bind),
+    )
+    monkeypatch.setattr(main, "upgrade_existing_database", lambda: upgrade_calls.append("called"))
+
+    return main, fake_engine, create_all_calls, upgrade_calls
+
+
 def test_http_errors_keep_detail_and_add_error_envelope():
     client = TestClient(reliability_test_app())
 
@@ -110,6 +171,67 @@ def test_request_logging_adds_request_id_and_logs_completion(caplog):
     assert response.status_code == 200
     assert response.headers["X-Request-ID"] == "req-ok"
     assert "Request completed" in caplog.text
+
+
+def test_prepare_database_skips_schema_mutation_when_legacy_startup_disabled(monkeypatch):
+    main, fake_engine, create_all_calls, upgrade_calls = patch_startup_dependencies(
+        monkeypatch,
+        app_env="development",
+        auto_migrate_on_startup=False,
+        dialect_name="postgresql",
+    )
+
+    main.prepare_database_for_startup()
+
+    assert fake_engine.begin_calls == 0
+    assert fake_engine.executed_statements == []
+    assert create_all_calls == []
+    assert upgrade_calls == []
+
+
+def test_prepare_database_skips_schema_mutation_in_production_even_when_flag_is_true(monkeypatch):
+    main, fake_engine, create_all_calls, upgrade_calls = patch_startup_dependencies(
+        monkeypatch,
+        app_env="production",
+        auto_migrate_on_startup=True,
+        dialect_name="postgresql",
+    )
+
+    main.prepare_database_for_startup()
+
+    assert fake_engine.begin_calls == 0
+    assert fake_engine.executed_statements == []
+    assert create_all_calls == []
+    assert upgrade_calls == []
+
+
+def test_prepare_database_runs_legacy_schema_mutation_when_local_opt_in_is_true(monkeypatch):
+    main, fake_engine, create_all_calls, upgrade_calls = patch_startup_dependencies(
+        monkeypatch,
+        app_env="development",
+        auto_migrate_on_startup=True,
+    )
+
+    main.prepare_database_for_startup()
+
+    assert create_all_calls == [fake_engine]
+    assert upgrade_calls == ["called"]
+
+
+def test_prepare_database_creates_vector_extension_only_on_postgres_legacy_opt_in(monkeypatch):
+    main, fake_engine, create_all_calls, upgrade_calls = patch_startup_dependencies(
+        monkeypatch,
+        app_env="development",
+        auto_migrate_on_startup=True,
+        dialect_name="postgresql",
+    )
+
+    main.prepare_database_for_startup()
+
+    assert fake_engine.begin_calls == 1
+    assert any("CREATE EXTENSION IF NOT EXISTS vector" in statement for statement in fake_engine.executed_statements)
+    assert create_all_calls == [fake_engine]
+    assert upgrade_calls == ["called"]
 
 
 def test_readiness_allows_local_legacy_schema_mode_without_alembic_table(tmp_path):

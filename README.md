@@ -81,6 +81,7 @@ docker compose up --build
 
 These are demo-only credentials. Change them before using the project outside local development.
 The login page shows helper buttons only when `NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS=true`.
+The example `.env` intentionally enables `SEED_DEMO_DATA=true` and `AUTO_MIGRATE_ON_STARTUP=true` for local demos; Docker fallbacks keep both disabled when no `.env` is present.
 
 ## Quick start with Docker
 
@@ -203,7 +204,7 @@ Create `.env` from `.env.example`. Never commit `.env`.
 | `NEXT_PUBLIC_AUTH_COOKIE_ENABLED` | Set to `true` when backend `AUTH_COOKIE_ENABLED=true` so the admin frontend uses HttpOnly cookie sessions instead of localStorage bearer tokens |
 | `BACKEND_INTERNAL_URL` | Backend URL used by the Next.js proxy |
 | `STORAGE_PROVIDER` | Upload storage backend; use `local` for development |
-| `AUTO_MIGRATE_ON_STARTUP` | Local/demo schema compatibility bridge; set to `false` in production and run Alembic explicitly |
+| `AUTO_MIGRATE_ON_STARTUP` | Explicit local/demo schema compatibility bridge; defaults to disabled when unset. Set to `false` in production and run Alembic explicitly |
 | `RATE_LIMIT_CHAT_PER_MINUTE` | Public chat messages allowed per minute per IP; defaults to `10` for demos |
 | `RATE_LIMIT_RESERVATIONS_PER_MINUTE` | Public reservation requests allowed per minute per IP |
 | `RATE_LIMIT_ORDERS_PER_MINUTE` | Public order submissions allowed per minute per IP |
@@ -313,7 +314,7 @@ docker-compose.yml  local full-stack environment
 - Replace all development credentials before deploying.
 - Keep `SEED_DEMO_DATA=false` and `NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS=false` in production.
 - Prefer `AUTH_COOKIE_ENABLED=true` with `NEXT_PUBLIC_AUTH_COOKIE_ENABLED=true` for production admin sessions so browser JavaScript does not persist the bearer token.
-- Before a public launch, add password reset, audit logs, backups, object storage, monitoring, and a formal migration system such as Alembic.
+- Before a public launch, add password reset, audit logs, backups, object storage, monitoring, and practiced Alembic migration/runbook procedures.
 
 ## Team workflow
 

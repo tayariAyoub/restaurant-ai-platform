@@ -125,14 +125,14 @@ When `APP_ENV=production`, RestaurantAI does not run the old startup schema muta
 
 ## Local Demo Compatibility
 
-For local development and Docker demos, `AUTO_MIGRATE_ON_STARTUP=true` keeps the previous startup compatibility behavior:
+For local development and Docker demos, explicitly set `AUTO_MIGRATE_ON_STARTUP=true` when you want the previous startup compatibility behavior:
 
 - create missing tables
 - run the old idempotent bridge
 
 Demo content and local demo users are controlled separately with `SEED_DEMO_DATA=true`.
 
-This is intentionally not the production path.
+When the variable is unset or `false`, application startup does not create tables or run the legacy bridge. This is intentionally not the production path.
 
 ## Rollback
 

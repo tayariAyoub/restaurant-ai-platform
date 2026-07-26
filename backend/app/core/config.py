@@ -47,7 +47,7 @@ class Settings(BaseSettings):
     demo_owner_password: str = ""
     upload_dir: str = "uploads"
     storage_provider: str = "local"
-    auto_migrate_on_startup: bool | None = None
+    auto_migrate_on_startup: bool = False
     seed_demo_data: bool = False
     rate_limit_chat_per_minute: int = 10
     rate_limit_reservations_per_minute: int = 5
@@ -95,10 +95,7 @@ def _add_security_issue(config: Any, errors: list[str], warnings: list[str], mes
 def should_run_legacy_startup_migrations(config: Any) -> bool:
     if _is_production(config):
         return False
-    explicit_value = getattr(config, "auto_migrate_on_startup", None)
-    if explicit_value is not None:
-        return bool(explicit_value)
-    return True
+    return bool(getattr(config, "auto_migrate_on_startup", False))
 
 
 def should_seed_demo_data(config: Any) -> bool:

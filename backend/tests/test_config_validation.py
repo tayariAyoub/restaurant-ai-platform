@@ -20,7 +20,7 @@ def make_config(**overrides):
         "admin_password": "safe-development-admin-password",
         "demo_owner_password": "safe-development-owner-password",
         "storage_provider": "local",
-        "auto_migrate_on_startup": None,
+        "auto_migrate_on_startup": False,
         "seed_demo_data": False,
         "openai_api_key": "",
         "frontend_origin": None,
@@ -169,9 +169,17 @@ def test_invalid_cookie_name_is_rejected():
     assert "AUTH_COOKIE_NAME" in " ".join(report.errors)
 
 
-def test_legacy_startup_migrations_run_by_default_outside_production():
-    assert should_run_legacy_startup_migrations(make_config(app_env="development")) is True
-    assert should_run_legacy_startup_migrations(make_config(app_env="test")) is True
+def test_legacy_startup_migrations_are_disabled_by_default_outside_production():
+    assert should_run_legacy_startup_migrations(
+        make_config(app_env="development", auto_migrate_on_startup=None)
+    ) is False
+    assert should_run_legacy_startup_migrations(make_config(app_env="test")) is False
+
+
+def test_legacy_startup_migrations_require_explicit_local_opt_in():
+    assert should_run_legacy_startup_migrations(
+        make_config(app_env="development", auto_migrate_on_startup=True)
+    ) is True
 
 
 def test_legacy_startup_migrations_do_not_run_in_production():
