@@ -10,7 +10,7 @@ Add browser E2E smoke coverage for critical public and admin UI paths.
 
 ## State
 
-`READY_FOR_REVIEW`
+`APPROVED`
 
 ## Problem
 

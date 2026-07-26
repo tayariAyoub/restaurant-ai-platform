@@ -1,10 +1,10 @@
 # CTO Review
 
-Task: RAI-013 - Add S3-compatible durable upload storage
+Task: RAI-014 - Add browser E2E smoke coverage
 
-Branch: `autonomous/rai-013-s3-upload-storage`
+Branch: `autonomous/rai-014-browser-e2e-smoke`
 
-Implementation commit reviewed: `62a730a`
+Implementation commit reviewed: `a996d77`
 
 Review date: 2026-07-26
 
@@ -15,75 +15,94 @@ Product readiness verdict after this task: `NOT_READY_FOR_PILOT`
 ## Review Evidence
 
 - Inspected the committed diff against `autonomous-integration`.
-- Confirmed the change is backend storage/config/tests plus environment/docs only.
-- Confirmed no upload route paths, response models, database schema, frontend UI, admin dashboard UI, auth behavior, tenant-isolation checks, pricing, legal content, deployment, or production secrets changed.
-- Confirmed no real S3 service or paid infrastructure was contacted.
-- Confirmed no credentials were added to source.
+- Confirmed the change is limited to frontend E2E tooling/specs, CI, README, `.gitignore`, Vitest test collection, and CTO evidence files.
+- Confirmed no backend code, API contracts, database schema, auth implementation, tenant isolation, legal text, pricing, production secrets, deployment, or UI redesign changed.
+- Confirmed no real backend, real credentials, or customer data is required by the E2E smoke.
 
-## Code Review
+## E2E Coverage Review
 
-- `backend/app/services/storage.py` now has a provider abstraction with `LocalStorageProvider` and `S3StorageProvider`.
-- Existing upload validation still happens in `StorageService` before provider save, so image/video/document size, type, extension, and dangerous-extension checks remain in place.
-- S3 keys are tenant/restaurant-scoped by path: `{S3_KEY_PREFIX}/{restaurant_id}/{optional_folder}/{safe_filename}`.
-- S3 public URLs are generated from `S3_PUBLIC_BASE_URL`, endpoint-plus-bucket fallback, or AWS S3 URL fallback.
-- Production config requires `S3_PUBLIC_BASE_URL`, which is the right conservative choice for browser-rendered restaurant assets.
-- S3 deletion is scoped to URLs that start with the configured public base URL and resolve under the configured key prefix. Foreign URLs and same-host out-of-prefix URLs are ignored.
-- `boto3==1.43.56` is pinned in backend requirements.
+Public browser smoke:
 
-## Configuration Review
+- `/restaurants/bella-napoli` renders in Chromium.
+- Menu and reservation links are visible.
+- Menu navigation reaches `/restaurants/bella-napoli/menu`.
+- Menu content renders.
+- `/impressum` and `/datenschutz` render.
+- Mobile viewport shows `Mobile Schnellaktionen` with menu, reservation, and phone actions.
 
-- `STORAGE_PROVIDER=local` remains default and allowed outside production.
-- `STORAGE_PROVIDER=local` remains rejected in production.
-- `STORAGE_PROVIDER=s3` is now accepted when `S3_BUCKET` and `S3_REGION` are configured.
-- Production `STORAGE_PROVIDER=s3` requires `S3_PUBLIC_BASE_URL`.
-- Explicit S3 credentials must be configured as a pair, while runtime-provided credentials remain possible.
-- S3 endpoint/public URL settings are validated as `http(s)` URLs without query strings or fragments.
-- `.env.example` contains only empty placeholders for S3 credentials.
-- `docker-compose.yml` forwards S3 settings to the backend container.
+Admin browser smoke:
+
+- `/admin/login` renders.
+- Demo credential helpers are hidden by default.
+- Mocked login failure shows a visible error.
+- Mocked login success reaches `/admin/dashboard`.
+- Mocked dashboard/admin endpoints render the owner empty state instead of crashing.
+
+The admin mocks are acceptable for this task because backend route correctness is covered by backend tests and RAI-009 route-level smoke coverage. RAI-014 is specifically a browser integration/hydration/navigation gate.
+
+## Tooling And CI Review
+
+- `@playwright/test@1.62.0` is pinned.
+- `pnpm e2e` runs `playwright test`.
+- Playwright uses Chromium only, which is appropriate for a first smoke gate.
+- The web server command builds the Next standalone app, copies `.next/static` and `public` into `.next/standalone`, then runs `node .next/standalone/server.js`.
+- E2E-only environment enables explicit demo fallback and disables visible demo credentials.
+- CI installs Chromium and runs `pnpm run e2e` after the existing frontend build.
+- Existing frontend CI gates remain: install, lint, unit tests, build.
+- Vitest is scoped to existing `*.test.ts(x)` unit/component tests, while Playwright owns `e2e/*.spec.ts`.
 
 ## Validation Reviewed
 
-Dependency validation:
+Install and browser:
 
-- `python -m pip install boto3==1.43.56`: passed.
-- `python -c "import boto3; print(boto3.__version__)"`: passed and reported `1.43.56`.
+- `pnpm.cmd install --frozen-lockfile`: passed.
+- `pnpm.cmd exec playwright install chromium`: passed.
+- Chromium evidence: Chrome for Testing `151.0.7922.34`, Playwright Chromium build `1234`.
 
-Focused backend tests:
+Frontend lint:
 
-- `python -m pytest tests/test_storage.py tests/test_config_validation.py`
-- Passed: `48 passed`.
+- `pnpm.cmd lint`: passed with `0 errors`, `71 warnings`.
 
-Full backend suite:
+Frontend tests:
 
-- `python -m pytest`
-- Passed: `210 passed`, `933 warnings`.
+- Initial `pnpm.cmd test`: failed because Vitest collected Playwright specs.
+- After `vitest.config.ts` include fix, `pnpm.cmd test`: passed, `27 files`, `156 tests`.
 
-Docker backend build:
+TypeScript:
 
-- `docker build -t restaurantai-rai013-backend-smoke ./backend`
-- Passed. Python 3.12 image installed `boto3==1.43.56` and built successfully.
+- `pnpm.cmd exec tsc --noEmit`: passed.
+
+Production build:
+
+- `pnpm.cmd build`: passed, `16/16` static pages.
+
+E2E:
+
+- Initial `pnpm.cmd e2e` with `next start`: passed but emitted a standalone-output warning.
+- Direct standalone attempt failed because static assets were not copied into `.next/standalone`, which correctly exposed an unhydrated login page.
+- Final `pnpm.cmd e2e`: passed, `6 passed`, `47.3s`.
 
 Housekeeping:
 
-- `git diff --check`: passed with only line-ending normalization warnings for `.env.example` and `backend/requirements.txt`.
+- `git diff --check`: passed with only line-ending normalization warning for `.gitignore`.
 - `python -m json.tool ai-cto/RUN_STATE.json`: passed.
 
-Frontend:
+Backend:
 
-- Standalone frontend tests/build were not required. No frontend files changed.
+- Not required. No backend files changed.
 
 ## Risk Review
 
-This closes the code-level durable storage blocker, but it does not make a production pilot automatically ready. A real pilot still needs a real S3-compatible bucket, public asset base URL or CDN, bucket policy, CORS, credentials/runtime identity, backups, lifecycle rules, and live upload verification in the target environment.
+This closes the browser E2E smoke coverage gap at a first useful level. It does not replace full end-to-end testing against a live backend, real restaurant data, real S3 storage, or production infrastructure.
 
-Knowledge documents still follow the existing local-storage parity model: if uploads are configured for S3, document objects can be stored there. Private document access control, signed URLs, malware scanning, quotas, image optimization, and CDN invalidation remain future work.
+The explicit demo fallback is constrained to the Playwright web server process and does not re-enable silent production fallback by default. The generated `frontend/test-results/` folder remains ignored and out of Git.
 
-The product remains `NOT_READY_FOR_PILOT` because legal/operator readiness, real environment setup, and browser-level end-to-end confidence remain unresolved.
+The product remains `NOT_READY_FOR_PILOT` because legal/operator approval, real S3 environment setup, and live production-like infrastructure verification remain unresolved.
 
 ## Follow-Up Required
 
-- Integrate RAI-013 into `autonomous-integration`.
-- Preserve the RAI-013 task branch for founder review.
+- Integrate RAI-014 into `autonomous-integration`.
+- Preserve the RAI-014 task branch for founder review.
 - Do not merge into `main` or `ai-production-saas-upgrade`.
 - Do not deploy.
-- Next highest safe autonomous blocker: browser E2E smoke coverage for critical public/admin UI paths, unless founder/operator actions for legal or real S3 environment setup become available.
+- Next safe autonomous task should avoid founder-only legal/S3 setup unless Ayoub provides required inputs; likely candidates are notification test-send/audit trail or targeted lint warning reduction.

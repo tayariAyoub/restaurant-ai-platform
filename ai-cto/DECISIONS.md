@@ -277,3 +277,24 @@ Consequences:
 - Real production readiness still requires founder/operator bucket setup, CORS, credentials/runtime identity, public base/CDN, backups, lifecycle rules, and live upload verification.
 - The product remains `NOT_READY_FOR_PILOT`.
 - The next safe autonomous coding blocker is browser E2E smoke coverage for critical public and admin UI paths.
+
+## 2026-07-26 - Add Browser E2E Smoke Coverage
+
+Decision: Approve RAI-014 on `autonomous/rai-014-browser-e2e-smoke`.
+
+Reasoning:
+
+- RAI-010 found no browser E2E gate for the public restaurant and admin login experience.
+- Backend smoke tests and component tests do not prove production browser routing, hydration, standalone asset serving, or responsive customer UI behavior.
+- Playwright Chromium smoke coverage gives deterministic browser evidence without requiring real backend credentials or paid infrastructure.
+- The smoke runs against a production standalone Next.js server with explicit demo fallback and mocked admin API responses only where the test is intentionally frontend-scoped.
+- CI now runs the browser smoke after frontend build.
+
+Consequences:
+
+- `pnpm e2e` is now a frontend quality gate.
+- CI installs Playwright Chromium and runs the browser smoke.
+- Vitest remains scoped to `*.test.ts` and `*.test.tsx` so Playwright specs are not collected by the unit-test runner.
+- Live full-stack browser E2E against a production-like backend remains future work after a pilot environment exists.
+- The product remains `NOT_READY_FOR_PILOT` because real S3 environment verification and legal/operator readiness still require founder/operator inputs.
+- The next safe autonomous task should target owner notification verification or targeted lint warning reduction unless Ayoub provides the infrastructure or legal inputs for higher-priority blockers.

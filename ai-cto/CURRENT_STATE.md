@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-013-s3-upload-storage`.
+Branch inspected: `autonomous/rai-014-browser-e2e-smoke`.
 
-Latest implementation commit inspected: `62a730a` - `Add S3 upload storage provider`.
+Latest implementation commit inspected: `a996d77` - `Add browser E2E smoke coverage`.
 
 Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
@@ -66,6 +66,10 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
   - `pnpm.cmd exec tsc --noEmit`: passed.
   - `pnpm.cmd build`: passed.
 - CI now runs `pnpm run lint` before frontend tests/build.
+- RAI-014 adds browser E2E smoke coverage:
+  - `pnpm.cmd e2e`: passed, `6` Chromium tests;
+  - coverage includes Bella Napoli public route/menu navigation, legal routes, mobile quick actions, admin login rendering, login error display, and mocked dashboard empty state;
+  - CI installs Playwright Chromium and runs `pnpm run e2e` after frontend build.
 
 ## Production Readiness Evidence
 
@@ -92,6 +96,6 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - Bearer/localStorage admin auth remains available by default for local development and compatibility.
 - Notification configuration health is visible, but live SMTP deliverability, delivery audit history, and a test-email action are not implemented.
 - Database migration discipline is Alembic-based, but backup/restore drills and practiced production migration runbooks are still missing.
-- Browser E2E coverage is still not implemented; RAI-009 covers backend route-level smoke only.
+- Browser E2E coverage now exists as a small mocked Chromium smoke, but live full-stack browser testing against real backend services and production-like infrastructure is still not implemented.
 - Real production deployment details, backups, monitoring, and incident procedures are not yet implemented in code.
 - Reservation/contact data still stores `requested_at` as a loose string rather than normalized date/time fields; RAI-007 validates and bounds incoming data but does not replace the data model.

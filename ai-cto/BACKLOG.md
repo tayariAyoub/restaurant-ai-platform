@@ -15,37 +15,38 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
    - Value: proves real restaurant media survives production hosting and is browser-accessible.
    - Status: requires founder/operator infrastructure and credentials before autonomous verification can run.
 
-3. Add browser E2E smoke coverage for critical public and admin UI paths.
-   - Evidence: RAI-009 added backend route-level smoke coverage; RAI-010 confirmed no Playwright/Cypress/browser E2E script exists.
-   - Value: catches UI integration failures that backend/component tests cannot see.
-
-4. Add notification delivery audit trail or test-email action.
+3. Add notification delivery audit trail or test-email action.
    - Evidence: RAI-006 shows notification config health, but RAI-010 confirmed no owner-visible delivery history or test-send action exists.
    - Value: helps operators verify alerts before accepting real public requests.
 
-5. Add PostgreSQL-aware migration drift verification for pgvector.
+4. Add PostgreSQL-aware migration drift verification for pgvector.
    - Evidence: RAI-010 manual SQLite `alembic check` reported JSON versus `Vector(1536)` for `knowledge_chunks.embedding`.
    - Value: improves migration confidence without hiding dialect-specific differences.
 
-6. Add a stricter production Content Security Policy.
+5. Add a stricter production Content Security Policy.
    - Evidence: `docs/PRODUCTION_READINESS.md` says strict Content Security Policy is not implemented yet.
    - Value: improves browser-side production security before public pilots.
 
-7. Reduce visible lint warning backlog with targeted component tasks.
+6. Reduce visible lint warning backlog with targeted component tasks.
    - Evidence: RAI-011 restored lint with `0 errors` and `71 warnings`, mostly image optimization, unused variables, set-state-in-effect, and exhaustive-deps.
    - Value: improves frontend maintainability without broad formatting churn.
 
-8. Improve admin dashboard actionability for first restaurant pilots.
+7. Improve admin dashboard actionability for first restaurant pilots.
    - Evidence: admin pages and analytics overview exist, but owners still need clearer first-run guidance and operational next steps.
    - Value: helps owners understand what to do next.
 
-9. Perform a German copy, encoding, mobile, and accessibility polish pass.
+8. Perform a German copy, encoding, mobile, and accessibility polish pass.
    - Evidence: RAI-010 identified minor copy/encoding polish and no dedicated automated accessibility workflow.
    - Value: improves professionalism after release blockers are closed.
 
-10. Add a first-pilot backup, restore, and migration rehearsal checklist.
+9. Add a first-pilot backup, restore, and migration rehearsal checklist.
    - Evidence: `docs/PRODUCTION_READINESS.md` documents backups and migrations, but RAI-010 still found no practiced backup/restore drill or production runbook evidence.
    - Value: reduces operational risk before any real restaurant data is accepted.
+
+10. Expand browser E2E from smoke to live full-stack pilot checks after environment setup.
+   - Evidence: RAI-014 added mocked Chromium smoke coverage, but no live backend/browser E2E against production-like services exists.
+   - Value: catches integration failures that mocks cannot cover once a pilot environment exists.
+   - Status: depends on a configured pilot environment.
 
 ## Completed
 
@@ -88,6 +89,9 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - RAI-013: Add S3-compatible durable upload storage behind production-safe configuration.
   - Completed on branch `autonomous/rai-013-s3-upload-storage`.
   - Evidence: `STORAGE_PROVIDER=s3` now writes validated uploads to S3-compatible object storage with scoped keys and public URLs; production still rejects local storage; S3 config validation and mocked provider tests pass; backend Docker image builds with `boto3==1.43.56`.
+- RAI-014: Add browser E2E smoke coverage for critical public and admin UI paths.
+  - Completed on branch `autonomous/rai-014-browser-e2e-smoke`.
+  - Evidence: `pnpm.cmd e2e` runs Playwright Chromium against a production standalone Next server; 6 smoke tests cover Bella Napoli public/menu routes, legal routes, mobile quick actions, admin login rendering/error handling, and mocked dashboard empty state; CI runs the smoke after frontend build.
 
 ## Later
 

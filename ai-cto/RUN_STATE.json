@@ -1,5 +1,5 @@
 {
-  "state": "READY_FOR_REVIEW",
+  "state": "APPROVED",
   "allowed_states": [
     "NEEDS_CTO_PLAN",
     "READY_FOR_ENGINEERING",
@@ -40,6 +40,6 @@
   "last_repository_inspection": {
     "date": "2026-07-26",
     "branch": "autonomous/rai-014-browser-e2e-smoke",
-    "commit": "9f0e0d2"
+    "commit": "a996d77"
   }
 }

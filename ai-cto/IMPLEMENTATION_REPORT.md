@@ -219,4 +219,4 @@ The generated folder remains ignored and is not part of the commit.
 
 ## Implementation Commit
 
-This report is included in the implementation commit for RAI-014. The final commit hash will be recorded after commit and CTO review.
+Implementation commit: `a996d77` - `Add browser E2E smoke coverage`.
