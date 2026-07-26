@@ -14,6 +14,7 @@ from app.core.config import (
     should_run_legacy_startup_migrations,
     should_seed_demo_data,
 )
+from app.core.csrf import csrf_origin_middleware
 from app.core.database import Base, SessionLocal, engine
 from app.core.errors import register_exception_handlers
 from app.core.health import readiness
@@ -85,6 +86,7 @@ app = FastAPI(
 configure_logging()
 app.middleware("http")(request_logging_middleware)
 app.middleware("http")(security_headers_middleware)
+app.middleware("http")(csrf_origin_middleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins(settings),

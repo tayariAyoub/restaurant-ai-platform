@@ -1,8 +1,8 @@
 # Implementation Report
 
-Task: RAI-007 - Strengthen reservation/contact validation and reservation status integrity
+Task: RAI-008 - Add CSRF origin protection for cookie-auth admin mutations
 Role: Codex Engineer
-Branch: autonomous/rai-007-reservation-contact-validation
+Branch: autonomous/rai-008-cookie-admin-csrf
 Attempt: 1
 Status: ready for independent CTO review
 Implementation commit: this task branch commit
@@ -11,75 +11,56 @@ Implementation commit: this task branch commit
 
 - `ai-cto/IMPLEMENTATION_REPORT.md`
 - `ai-cto/RUN_STATE.json`
-- `backend/app/schemas.py`
-- `backend/app/services/guest_activity.py`
-- `backend/tests/test_tenant_safety.py`
-- `frontend/app/contact/page.tsx`
-- `frontend/components/RestaurantSite.tsx`
-- `frontend/components/RestaurantSite.test.tsx`
-- `frontend/components/public/restaurant/ImmersiveRestaurantExperience.tsx`
-- `frontend/components/public/restaurant/ReservationPanel.tsx`
-- `frontend/components/public/restaurant/WiseAyoTheme.tsx`
-- `frontend/components/public/restaurant/WiseAyoTheme.test.tsx`
+- `backend/app/core/csrf.py`
+- `backend/app/main.py`
+- `backend/tests/test_csrf_protection.py`
 
 ## Implementation Summary
 
-- Added backend `ContactCreate` normalization for public reservation/contact payloads.
-- Trimmed `name`, `email`, `phone`, `requested_at`, and `message` before storage.
-- Required `name` to be 2 to 120 characters.
-- Kept `party_size` in the existing 1 to 100 range.
-- Capped optional fields:
-  - `phone`: 80 characters;
-  - `requested_at`: 80 characters;
-  - `message`: 1200 characters.
-- Rejected clearly past machine-readable reservation date/time values:
-  - ISO/date/datetime-local values parsed by `datetime.fromisoformat`;
-  - Wise & Ayo-style `YYYY-MM-DD 7:00 PM` values parsed with `strptime`.
-- Preserved natural-language requested times such as `Friday 19:00` for backward compatibility.
-- Decoupled `ContactOut` from `ContactCreate` so historical/past stored reservation records can still serialize in admin responses.
-- Restricted reservation status updates to `new`, `confirmed`, `declined`, and `completed`.
-- Normalized accepted reservation statuses to lowercase.
-- Added service-level reservation status validation so direct service calls cannot store arbitrary status strings.
-- Added non-visual frontend guardrails:
-  - trim public reservation/contact form payload strings before API submission;
-  - set local min date/date-time inputs;
-  - add matching `minLength`, `maxLength`, `min`, and `max` attributes.
-- Did not add a migration, change public route paths, change payload shape, add availability/table inventory, touch order behavior, redesign public/admin UI, or perform founder-only actions.
+- Added a backend `csrf_origin_middleware`.
+- Registered the middleware in `backend/app/main.py`.
+- The middleware applies only when `AUTH_COOKIE_ENABLED=true`.
+- The middleware protects only unsafe HTTP methods:
+  - `POST`;
+  - `PUT`;
+  - `PATCH`;
+  - `DELETE`.
+- The middleware applies only to admin API paths under `settings.api_prefix` plus `/admin`.
+- The middleware checks only requests that include the configured auth cookie.
+- Requests with a bearer `Authorization` header are not checked by this CSRF middleware, preserving bearer-token API compatibility.
+- Trusted requests are allowed when:
+  - the `Origin` header matches the configured frontend origin; or
+  - `Origin` is absent and the `Referer` origin matches the configured frontend origin.
+- Requests with missing, `null`, malformed, or untrusted origins/referers are rejected with `403` and `Cross-site admin request rejected`.
+- Safe methods, public/customer routes, and bearer-token requests are not newly blocked.
+- No frontend files, auth response payloads, public routes, database schema, migrations, pricing, legal documents, domains, DNS, deployment, production secrets, or customer communication were changed.
 
 ## Tests Added Or Updated
 
-- Updated `backend/tests/test_tenant_safety.py`:
-  - status update trims and normalizes `CONFIRMED`;
-  - unknown reservation status is rejected by schema and service validation;
-  - historical/past stored reservation requested times still serialize through `ContactOut`;
-  - public reservation creation still accepts natural-language `Friday 19:00`;
-  - public reservation/contact payloads are trimmed before storage;
-  - invalid contact data is rejected for blank/one-character names, overlong phone/requested date/message, and past machine-readable requested times.
-- Updated `frontend/components/RestaurantSite.test.tsx`:
-  - classic reservation form still posts the same payload shape;
-  - outgoing name, phone, and message are trimmed;
-  - fixture date is stable future data.
-- Updated `frontend/components/public/restaurant/WiseAyoTheme.test.tsx`:
-  - Wise & Ayo reservation form still posts the same payload shape;
-  - outgoing name and phone are trimmed;
-  - fixture dates are stable future data.
+- Added `backend/tests/test_csrf_protection.py` covering:
+  - missing origin rejection for cookie-auth admin mutation;
+  - `Origin: null` rejection;
+  - untrusted origin rejection;
+  - untrusted referer rejection;
+  - malformed origin rejection;
+  - trusted origin allowed;
+  - trusted referer allowed when origin is absent;
+  - admin safe method allowed without origin;
+  - public route mutation allowed without origin;
+  - bearer mutation without cookie allowed;
+  - bearer mutation with cookie allowed;
+  - CSRF middleware disabled when cookie auth is disabled.
 
 ## Validation
 
-- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\backend; python -m pytest tests/test_tenant_safety.py -q`
-  - First run: failed on one outdated test fixture using `cancelled`.
-  - Fixed the fixture to the actual owner UI status `declined`.
-  - Final result: 73 passed.
+- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\backend; python -m pytest tests/test_csrf_protection.py tests/test_security_hardening.py tests/test_auth_cookies.py -q`
+  - Passed: 21 tests.
   - Warnings: existing FastAPI/Python deprecation warnings.
-- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\frontend; pnpm.cmd test -- RestaurantSite.test.tsx WiseAyoTheme.test.tsx`
-  - Passed: 27 test files, 155 tests.
 - `cd C:\Users\tayar\Desktop\restaurant-ai-platform\backend; python -m pytest`
-  - Passed: 186 tests.
+  - Passed: 198 tests.
   - Warnings: existing FastAPI/Python deprecation warnings.
-- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\frontend; pnpm.cmd test`
-  - Passed: 27 test files, 155 tests.
-- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\frontend; pnpm.cmd build`
-  - Passed: Next.js production build.
+- Frontend validation:
+  - Not run; no frontend files changed.
 - `cd C:\Users\tayar\Desktop\restaurant-ai-platform; git diff --check`
   - Passed.
 - `cd C:\Users\tayar\Desktop\restaurant-ai-platform; python -m json.tool ai-cto\RUN_STATE.json`
@@ -87,17 +68,17 @@ Implementation commit: this task branch commit
 
 ## Known Limitations
 
-- This does not add structured reservation date/time database columns.
-- This does not add availability, table inventory, duplicate detection, waitlists, calendars, or guest confirmations.
-- Natural-language `requested_at` values remain accepted for compatibility and cannot be reliably checked for past/future.
-- Frontend validation is a convenience layer; backend validation remains the source of truth.
+- This is an origin/referer CSRF guard, not a synchronizer-token CSRF system.
+- Deployments must preserve `Origin` or `Referer` headers for cookie-auth admin mutations.
+- Wildcard frontend origins are not treated as trusted by the CSRF middleware.
+- Logout is not included because this scoped task protects admin mutations under `/api/admin`.
 
 ## Risk Assessment
 
-- Data integrity improves without migration risk.
-- Customer-facing risk is low because valid existing form payloads and natural-language requested times still work.
-- Admin response risk was addressed by keeping historical/past stored reservation records serializable through `ContactOut`.
-- Owner workflow risk is reduced by preventing arbitrary reservation statuses that the UI does not understand.
+- Security improves for cookie-backed admin sessions without changing bearer auth compatibility.
+- Public customer flows are not affected because the path check is admin-only.
+- Tenant isolation is not weakened; this middleware blocks requests before admin route handlers run.
+- Runtime risk is low because the middleware requires the auth cookie, unsafe method, and admin path before enforcing origin trust.
 
 ## Final Engineer Git Status
 
