@@ -2,104 +2,99 @@
 
 ## Task ID
 
-`RAI-002`
+`RAI-003`
 
 ## Title
 
-Support HttpOnly cookie admin sessions in the frontend.
+Close admin tenant-isolation coverage gaps for media and document mutations.
 
 ## State
 
-`APPROVED`
-
-Implementation commit: `54fbcaa` - `Support frontend cookie admin sessions`.
-
-CTO decision: `APPROVED`.
+`READY_FOR_REVIEW`
 
 ## Problem
 
-The backend already supports optional HttpOnly cookie authentication, but the frontend admin login still always stores the bearer token in `localStorage` and the admin shell redirects to login when no bearer token exists. That means the safer cookie-auth mode cannot be used as the primary frontend session path.
+RestaurantAI is multi-tenant. The backend has many admin endpoints that mutate restaurant-owned data, and tenant isolation must be proven before serious pilots. Existing tests cover many restaurant, menu, order, reservation, FAQ, driver, AI, image, loading-video, and document paths, but the consolidated tenant-safety evidence has gaps around media/document mutation edges.
 
-For real pilots, `localStorage` bearer tokens are a preventable exposure risk. The platform should be able to run admin sessions using backend-managed HttpOnly cookies while preserving the current bearer-token fallback for local development and compatibility.
+The highest-value safe next step is to complete a route-by-route audit for admin mutation endpoints and add missing regression tests for tenant-owned media/document operations. If tests expose an actual gap, fix only that gap.
 
 ## Repository Evidence
 
-- `backend/app/api/auth.py` sets and clears an auth cookie when `settings.auth_cookie_enabled` is true.
-- `backend/dependencies.py` accepts the bearer token first and falls back to the configured auth cookie when cookie auth is enabled.
-- `backend/tests/test_auth_cookies.py` proves backend cookie login, cookie auth, cookie flags, logout clearing, and bearer-token fallback behavior.
-- `frontend/app/admin/login/page.tsx` always stores `response.access_token` in `localStorage` under `restaurant_ai_token`.
-- `frontend/lib/auth.ts` only reads/removes `localStorage` and does not know about cookie-auth mode.
-- `frontend/lib/api.ts` always adds an `Authorization` header in `adminRequest`, even when cookie auth should be used.
-- `frontend/components/admin/AdminShell.tsx` redirects to `/admin/login` if `getToken()` returns an empty string, which blocks cookie-only sessions.
-- `.env.example`, `docker-compose.yml`, and `frontend/Dockerfile` do not expose a frontend flag matching backend `AUTH_COOKIE_ENABLED`.
-- Backlog item 1 identifies this as the top active hardening issue.
+- `backend/app/api/admin.py` exposes tenant-owned admin mutation routes for restaurants, categories, menu items, images, image URLs, loading videos, documents, FAQs, unanswered messages, AI tests, reservations, orders, drivers, driver assignment, and delivery status.
+- Most tenant-owned routes call `restaurant_service.get_restaurant_for_user` before service work.
+- `backend/tests/test_tenant_safety.py` already covers restaurant access, restaurant creation ownership, image URL creation, menu mutations, order updates, drivers/delivery, reservations, public order tracking, public order/reservation settings, AI context, FAQs, unanswered messages, and admin AI test routing.
+- Separate route tests exist in `backend/tests/test_admin_images.py`, `backend/tests/test_admin_loading_video.py`, and `backend/tests/test_admin_documents.py`, but consolidated tenant-safety coverage is missing for several media/document edges.
+- Inspection found likely missing tenant-safety evidence for:
+  - uploaded image creation through `admin.upload_image`;
+  - deleting another tenant's existing image through a valid owner route;
+  - deleting another tenant's loading video route;
+  - listing another tenant's documents;
+  - uploading documents through the route function with wrong-tenant access.
 
 ## Affected Users
 
-- Restaurant owners and admins using the admin dashboard in a production or pilot environment.
-- Ayoub during demos, because admin auth should look production-aware and not visibly depend on browser-readable bearer tokens.
-- Future operators configuring RestaurantAI with safer cookie auth.
+- Restaurant owners whose private media, documents, AI knowledge, orders, and reservation data must not be visible or mutable by another restaurant owner.
+- Ayoub during pilots, because tenant isolation is a core trust and legal risk.
+- Future developers, because route-level tests prevent accidental regressions in new admin workflows.
 
 ## Business Value
 
-This improves production readiness and trust by making the safer existing backend auth path usable from the frontend. It reduces token exposure risk without blocking local development or forcing a backend contract change.
+This directly strengthens sellability and production readiness. Multi-tenant platforms cannot be responsibly sold if owners might access or mutate another restaurant's assets or knowledge base.
 
 ## Exact Scope
 
-Implement frontend support for cookie-auth mode only.
+Perform an evidence-backed audit of admin mutation tenant isolation and add missing backend tests for media/document tenant-owned routes.
 
 Required behavior:
 
-- Add a frontend public environment flag, `NEXT_PUBLIC_AUTH_COOKIE_ENABLED`.
-- When `NEXT_PUBLIC_AUTH_COOKIE_ENABLED=true`:
-  - login must not store the returned bearer token in `localStorage`;
-  - any stale `restaurant_ai_token` must be removed after login;
-  - admin requests must include browser credentials so the HttpOnly cookie is sent;
-  - admin requests must omit the `Authorization` header when there is no bearer token;
-  - `AdminShell` must not redirect just because no localStorage token exists;
-  - logout must clear local token state and call the backend `/auth/logout` endpoint to clear the cookie before returning to `/admin/login`.
-- When `NEXT_PUBLIC_AUTH_COOKIE_ENABLED` is not true:
-  - existing bearer-token localStorage login behavior must continue to work;
-  - existing admin request call sites must continue to work.
-- Document the frontend/backend flag pairing in environment examples and production readiness docs.
+- Confirm each tenant-owned admin mutation route either:
+  - requires super-admin authority where appropriate; or
+  - calls `get_restaurant_for_user` before mutating restaurant-owned records; and
+  - uses service-level restaurant ID checks for nested resource IDs where applicable.
+- Add tests in the existing backend tenant-safety area for missing media/document edges:
+  - owner can upload an image for their own restaurant;
+  - owner cannot upload an image for another restaurant and the image service is not called;
+  - owner cannot delete another tenant's image through their own restaurant route;
+  - owner cannot upload or delete loading video for another restaurant and the loading-video service is not called;
+  - owner cannot list or upload documents for another restaurant and the document service is not called for forbidden upload;
+  - valid owner media/document behavior still works where practical.
+- If an actual tenant leak is discovered, fix only that route/service gap and add a failing-then-passing test.
+- Keep the audit lightweight; do not introduce a new framework or broad test harness.
 
 Likely files:
 
-- `frontend/lib/auth.ts`
-- `frontend/lib/api.ts`
-- `frontend/app/admin/login/page.tsx`
-- `frontend/app/admin/login/page.test.tsx`
-- `frontend/components/admin/AdminShell.tsx`
-- new or existing frontend tests for `auth`/`api`/`AdminShell`
-- `.env.example`
-- `docker-compose.yml`
-- `frontend/Dockerfile`
-- `README.md` and/or `docs/PRODUCTION_READINESS.md`
+- `backend/tests/test_tenant_safety.py`
+- `backend/app/api/admin.py` only if a real gap is found
+- relevant backend service file only if a real nested-resource gap is found
 - `ai-cto/IMPLEMENTATION_REPORT.md`
 - `ai-cto/RUN_STATE.json`
 
 ## Acceptance Criteria
 
-- Cookie-auth mode is controlled by `NEXT_PUBLIC_AUTH_COOKIE_ENABLED=true`.
-- In cookie-auth mode, successful login routes to `/admin` without storing `restaurant_ai_token`.
-- In bearer mode, successful login still stores `restaurant_ai_token`.
-- In cookie-auth mode, `AdminShell` attempts `/auth/me` and `/admin/restaurants-overview` even when localStorage has no token.
-- Without cookie-auth mode and without a token, `AdminShell` still redirects to `/admin/login`.
-- `adminRequest` sends `credentials: "include"` and does not emit `Authorization: Bearer ` for an empty token.
-- Backend auth behavior remains unchanged.
-- No auth weakening, no route changes, no database changes, no admin redesign, no production secrets.
+- A clear audit result exists in the implementation report listing admin mutation endpoints reviewed.
+- Backend tests prove forbidden cross-tenant access for image upload, image delete, loading video upload/delete, and document upload/listing.
+- Backend tests prove at least one valid owner media or document mutation still succeeds.
+- Tests verify forbidden route paths do not call downstream services when route-level authorization should block first.
+- Any discovered cross-tenant mutation bug is fixed.
+- No frontend behavior, database schema, migration, pricing, legal, deployment, or auth behavior is changed.
 
 ## Tests Required
 
-Frontend tests must cover:
+Run focused backend tests:
 
-- bearer-mode login stores the access token as today;
-- cookie-mode login removes stale local token and does not store the returned access token;
-- cookie-mode admin shell calls admin APIs without a local token instead of redirecting immediately;
-- bearer-mode admin shell still redirects without a local token;
-- `adminRequest` includes credentials and omits authorization when token is empty.
+```powershell
+cd backend
+python -m pytest tests/test_tenant_safety.py tests/test_admin_images.py tests/test_admin_loading_video.py tests/test_admin_documents.py
+```
 
-Run:
+Run full backend tests:
+
+```powershell
+cd backend
+python -m pytest
+```
+
+Frontend tests/build are optional unless frontend files change. If frontend files change, run:
 
 ```powershell
 cd frontend
@@ -107,35 +102,31 @@ pnpm.cmd test
 pnpm.cmd build
 ```
 
-Because this is auth-adjacent, also run backend tests even if backend files are unchanged:
-
-```powershell
-cd backend
-python -m pytest
-```
-
 ## Prohibited Unrelated Changes
 
-- Do not change backend auth routes, token payloads, password rules, roles, or tenant authorization.
-- Do not remove bearer-token compatibility.
-- Do not change admin page design.
-- Do not migrate all admin call sites unless required by tests.
-- Do not add OAuth, refresh tokens, MFA, session tables, pricing, billing, deployment, DNS, legal, or customer communication.
-- Do not weaken CORS, cookie flags, authorization checks, or tests.
+- Do not redesign frontend/admin UI.
+- Do not change auth, cookies, roles, password behavior, CORS, or CSRF handling in this task.
+- Do not change public ordering/reservation behavior.
+- Do not change database schema or migrations.
+- Do not add storage providers.
+- Do not add broad abstractions or refactor all admin routes.
+- Do not weaken existing tests.
+- Do not merge, deploy, change pricing, legal documents, domains, DNS, secrets, or customer communication.
 
 ## Risks
 
-- Frontend env flags with `NEXT_PUBLIC_` are build-time values in production builds, so Docker and docs must be clear.
-- Some admin pages still call `getToken()` directly; `adminRequest` must tolerate empty token values safely.
-- Logout must not leave a cookie session active when cookie auth is enabled.
+- Route functions with async uploads require careful lightweight test doubles.
+- Direct route-function tests can bypass FastAPI dependency resolution if written incorrectly; tests must pass explicit owner users and assert downstream service calls are not reached.
+- If a real gap is found in file/media deletion, storage side effects must be checked without deleting unrelated local files.
 
 ## Completion Evidence
 
 Codex must provide:
 
 - files changed;
-- exact frontend auth behavior by mode;
+- audit matrix of endpoints reviewed;
 - tests added/updated;
+- any backend rules fixed, if applicable;
 - validation command results;
 - final git status;
 - implementation commit hash;

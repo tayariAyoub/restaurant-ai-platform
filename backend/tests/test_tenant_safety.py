@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from decimal import Decimal
 
@@ -16,6 +17,7 @@ from app.models import (
     DeliveryAssignment,
     DeliveryDriver,
     KnowledgeChunk,
+    KnowledgeDocument,
     MenuCategory,
     MenuItem,
     Message,
@@ -54,6 +56,21 @@ from app.schemas import (
     RestaurantFaqFromMessageCreate,
     RestaurantFaqUpdate,
 )
+
+
+class FakeUploadFile:
+    def __init__(
+        self,
+        filename: str,
+        content: bytes,
+        content_type: str,
+    ) -> None:
+        self.filename = filename
+        self.content = content
+        self.content_type = content_type
+
+    async def read(self) -> bytes:
+        return self.content
 
 
 @pytest.fixture()
@@ -327,6 +344,191 @@ def test_image_url_creation_is_restaurant_scoped(db: Session) -> None:
         db=db,
         user=owner_two,
     ).url == "https://cdn.example.com/hero.jpg"
+
+
+def test_image_upload_route_is_restaurant_scoped(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner_one, _, _ = users(db)
+    restaurant_one, restaurant_two = restaurants(db)
+    calls: list[tuple[int, bytes, str | None, str | None, str, str]] = []
+
+    def fake_upload_image(
+        session: Session,
+        restaurant: Restaurant,
+        content: bytes,
+        filename: str | None,
+        content_type: str | None,
+        *,
+        image_type: str,
+        alt_text: str,
+    ) -> RestaurantImage:
+        calls.append((restaurant.id, content, filename, content_type, image_type, alt_text))
+        image = RestaurantImage(
+            restaurant_id=restaurant.id,
+            image_type=image_type,
+            url=f"/uploads/{restaurant.id}/fake-image.png",
+            alt_text=alt_text,
+        )
+        session.add(image)
+        session.commit()
+        session.refresh(image)
+        return image
+
+    monkeypatch.setattr(admin.restaurant_images, "upload_image", fake_upload_image)
+
+    uploaded = asyncio.run(
+        admin.upload_image(
+            restaurant_one.id,
+            FakeUploadFile("room.png", b"image-bytes", "image/png"),
+            image_type="gallery",
+            alt_text="Dining room",
+            db=db,
+            user=owner_one,
+        )
+    )
+
+    assert uploaded.restaurant_id == restaurant_one.id
+    assert calls == [
+        (restaurant_one.id, b"image-bytes", "room.png", "image/png", "gallery", "Dining room")
+    ]
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(
+            admin.upload_image(
+                restaurant_two.id,
+                FakeUploadFile("private.png", b"private-image", "image/png"),
+                image_type="gallery",
+                alt_text="Private room",
+                db=db,
+                user=owner_one,
+            )
+        )
+
+    assert error.value.status_code == 403
+    assert error.value.detail == "You cannot access this restaurant"
+    assert calls == [
+        (restaurant_one.id, b"image-bytes", "room.png", "image/png", "gallery", "Dining room")
+    ]
+    assert db.query(RestaurantImage).filter_by(restaurant_id=restaurant_two.id).count() == 0
+
+
+def test_image_delete_rejects_nested_image_from_another_restaurant(db: Session) -> None:
+    owner_one, _, _ = users(db)
+    restaurant_one, restaurant_two = restaurants(db)
+    private_image = RestaurantImage(
+        restaurant_id=restaurant_two.id,
+        image_type="hero",
+        url="/uploads/tenant-two/private-hero.png",
+        alt_text="Private hero",
+    )
+    restaurant_two.hero_image = private_image.url
+    db.add(private_image)
+    db.commit()
+
+    with pytest.raises(HTTPException) as error:
+        admin.delete_image(restaurant_one.id, private_image.id, db=db, user=owner_one)
+
+    assert error.value.status_code == 404
+    assert error.value.detail == "Image not found"
+    assert db.get(RestaurantImage, private_image.id) is not None
+    assert db.get(Restaurant, restaurant_two.id).hero_image == "/uploads/tenant-two/private-hero.png"
+
+
+def test_loading_video_upload_and_delete_routes_are_restaurant_scoped(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner_one, _, _ = users(db)
+    _, restaurant_two = restaurants(db)
+    upload_calls: list[int] = []
+    delete_calls: list[int] = []
+
+    def fail_upload(
+        session: Session,
+        restaurant: Restaurant,
+        content: bytes,
+        filename: str | None,
+        content_type: str | None,
+    ) -> Restaurant:
+        upload_calls.append(restaurant.id)
+        raise AssertionError("loading video upload service should not be called")
+
+    def fail_delete(session: Session, restaurant: Restaurant) -> Restaurant:
+        delete_calls.append(restaurant.id)
+        raise AssertionError("loading video delete service should not be called")
+
+    monkeypatch.setattr(admin.loading_video, "upload_loading_video", fail_upload)
+    monkeypatch.setattr(admin.loading_video, "delete_loading_video", fail_delete)
+    restaurant_two.loading_video_url = "/uploads/tenant-two/videos/private.mp4"
+    restaurant_two.loading_video_filename = "private.mp4"
+    restaurant_two.loading_video_size_bytes = 13
+    db.commit()
+
+    with pytest.raises(HTTPException) as upload_error:
+        asyncio.run(
+            admin.upload_loading_video(
+                restaurant_two.id,
+                FakeUploadFile("private.mp4", b"private-video", "video/mp4"),
+                db=db,
+                user=owner_one,
+            )
+        )
+
+    with pytest.raises(HTTPException) as delete_error:
+        admin.delete_loading_video(restaurant_two.id, db=db, user=owner_one)
+
+    assert upload_error.value.status_code == 403
+    assert delete_error.value.status_code == 403
+    assert upload_calls == []
+    assert delete_calls == []
+    db.refresh(restaurant_two)
+    assert restaurant_two.loading_video_url == "/uploads/tenant-two/videos/private.mp4"
+    assert restaurant_two.loading_video_filename == "private.mp4"
+    assert restaurant_two.loading_video_size_bytes == 13
+
+
+def test_document_upload_and_listing_routes_are_restaurant_scoped(
+    db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    owner_one, _, _ = users(db)
+    _, restaurant_two = restaurants(db)
+    private_document = KnowledgeDocument(
+        restaurant_id=restaurant_two.id,
+        filename="private-notes.txt",
+        content_type="text/plain",
+    )
+    db.add(private_document)
+    db.commit()
+    upload_calls: list[int] = []
+
+    def fail_upload(
+        session: Session,
+        restaurant_id: int,
+        file: FakeUploadFile,
+        content: bytes,
+    ) -> KnowledgeDocument:
+        upload_calls.append(restaurant_id)
+        raise AssertionError("document service should not be called")
+
+    monkeypatch.setattr(admin.document_service, "upload_document", fail_upload)
+
+    with pytest.raises(HTTPException) as upload_error:
+        asyncio.run(
+            admin.upload_document(
+                restaurant_two.id,
+                FakeUploadFile("private.txt", b"private knowledge", "text/plain"),
+                db=db,
+                user=owner_one,
+            )
+        )
+
+    with pytest.raises(HTTPException) as list_error:
+        admin.documents(restaurant_two.id, db=db, user=owner_one)
+
+    assert upload_error.value.status_code == 403
+    assert list_error.value.status_code == 403
+    assert upload_calls == []
+    assert db.get(KnowledgeDocument, private_document.id) is not None
 
 
 def test_category_management_is_restaurant_scoped(db: Session) -> None:
