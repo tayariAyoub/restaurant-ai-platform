@@ -286,6 +286,8 @@ python -m py_compile app\api\admin.py app\api\public.py app\services\chat.py app
 
 cd ..\frontend
 pnpm.cmd build
+pnpm.cmd exec playwright install chromium
+pnpm.cmd e2e
 ```
 
 Note: Python 3.14 is newer than the backend target and may not have compatible wheels for all pinned dependencies yet. Use Python 3.12 or Docker for backend tests.
