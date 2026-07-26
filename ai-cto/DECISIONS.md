@@ -139,3 +139,21 @@ Consequences:
 - Only safe missing environment variable names are shown; SMTP values and secrets are not exposed.
 - Notification sending behavior is unchanged.
 - Live SMTP deliverability checks, delivery audit history, and test-email actions remain future work.
+
+## 2026-07-26 - Harden Reservation Contact Validation
+
+Decision: Approve RAI-007 on `autonomous/rai-007-reservation-contact-validation`.
+
+Reasoning:
+
+- Reservation/contact requests are a core customer conversion path, and bad request data directly affects restaurant-owner trust.
+- The existing database stores `requested_at` as a string, so the safest production-hardening slice is validation and normalization without a migration.
+- Admin reservation status should be constrained to the statuses the owner UI actually understands.
+
+Consequences:
+
+- Public reservation/contact create payloads are trimmed and bounded before storage.
+- Clearly past machine-readable requested times are rejected, while natural-language values such as `Friday 19:00` remain accepted until a future structured date/time migration.
+- Reservation status updates are limited to `new`, `confirmed`, `declined`, and `completed`, and accepted values are stored lowercase.
+- `ContactOut` is separate from `ContactCreate` so historical stored reservations can still serialize.
+- This does not add availability, table inventory, duplicate detection, guest confirmation, calendar integrations, database schema changes, or migrations.

@@ -1,54 +1,57 @@
 # CTO Review
 
-Task: RAI-006 - Show owner-visible email notification health on the admin dashboard
-Branch: autonomous/rai-006-notification-health-dashboard
-Implementation commit reviewed: 6903b2b
+Task: RAI-007 - Strengthen reservation/contact validation and reservation status integrity
+Branch: autonomous/rai-007-reservation-contact-validation
+Implementation commit reviewed: d2ec0f5
 Review date: 2026-07-26
 
 Decision: `APPROVED`
 
 ## Review Evidence
 
-- Inspected the committed diff against `1693f5b` on `autonomous-integration`.
-- Confirmed `DashboardStats` now includes a `notification_health` object.
-- Confirmed the backend derives notification health from existing notification configuration rules.
-- Confirmed the only exposed missing values are safe environment variable names: no SMTP username, password, host value, sender value, recipient value, or secret value is exposed.
-- Confirmed owner and super-admin dashboard views render a compact notification health panel.
-- Confirmed the missing-config panel tells operators that orders and reservations are still saved in RestaurantAI even when email alerts are not active.
-- Confirmed existing public order/reservation creation and notification sending behavior were not changed.
-- Confirmed no database schema, Alembic migration, auth, tenant isolation, pricing, legal, domain, DNS, deployment, or customer communication change occurred.
+- Inspected the committed diff against `e7076e3` on `autonomous-integration`.
+- Confirmed the changed files are limited to the CTO report/state, backend reservation/contact schemas, backend reservation service validation, tenant-safety tests, public reservation/contact form guardrails, and focused frontend tests.
+- Confirmed `ContactCreate` now trims public reservation/contact text before storage.
+- Confirmed public reservation/contact input fields are bounded without changing the public API route paths or payload shape.
+- Confirmed `ContactCreate` rejects whitespace-only or one-character names, overlong optional fields, and clearly past parseable reservation times.
+- Confirmed natural-language requested times such as `Friday 19:00` are still accepted for compatibility.
+- Confirmed Wise & Ayo-style `YYYY-MM-DD 7:00 PM` values are parseable for past-date rejection while preserving the current payload format.
+- Confirmed `ContactOut` no longer inherits create-time past-date validation, so historical stored reservations can still serialize for admin responses.
+- Confirmed reservation status updates are limited to the owner UI statuses `new`, `confirmed`, `declined`, and `completed`, and accepted values are normalized to lowercase.
+- Confirmed service-level status validation prevents direct service calls from storing arbitrary reservation status values.
+- Confirmed no database schema, Alembic migration, availability/calendar engine, order behavior, admin redesign, pricing, legal, domain/DNS, deployment, secrets, or customer communication changes occurred.
 
 ## Validation Reviewed
 
 - Focused backend evidence:
-  - `python -m pytest tests/test_admin_console.py`
-  - Passed: 9 tests.
+  - `python -m pytest tests/test_tenant_safety.py -q`
+  - Passed: 73 tests.
 - Focused frontend evidence:
-  - `pnpm.cmd test -- dashboard`
+  - `pnpm.cmd test -- RestaurantSite.test.tsx WiseAyoTheme.test.tsx`
   - Passed: 27 test files, 155 tests.
-- Full backend evidence:
+- Full backend evidence on the final implementation commit:
   - `python -m pytest`
-  - Passed: 176 tests.
-- Full frontend evidence:
+  - Passed: 186 tests.
+- Full frontend evidence on the final implementation commit:
   - `pnpm.cmd test`
   - Passed: 27 test files, 155 tests.
-- Frontend build evidence:
+- Frontend build evidence on the final implementation commit:
   - `pnpm.cmd build`
   - Passed: Next.js production build.
 - Whitespace evidence:
-  - `git diff --check 1693f5b..HEAD`
+  - `git diff --check e7076e3..HEAD`
   - Passed.
 - `RUN_STATE.json` parsed successfully.
 
 ## Risk Review
 
-- Owner trust improves because notification misconfiguration becomes visible before a missed-order incident.
-- Security risk is low because the feature exposes only missing key names, not values.
-- API/UI contract risk is mitigated by backend schema tests, frontend type updates, dashboard tests, and build validation.
-- This does not verify live SMTP deliverability; that remains a future operational enhancement.
+- Data quality improves for a first pilot without migration risk.
+- Existing public form behavior remains compatible because route paths and JSON shape are unchanged.
+- The biggest regression risk was old/past reservation records failing response serialization; the implementation addresses this with a separate `ContactOut` schema and a regression test.
+- Natural-language requested times remain only loosely validated. That is acceptable for this slice because structured reservation date/time columns require a future migration.
 
 ## Follow-Up Notes
 
-- The owner-visible notification health backlog item is complete for this milestone.
-- A future task can add a real delivery audit trail or test-email action, but that should not be bundled into this hardening slice.
+- RAI-007 is complete for the current hardening milestone.
+- A future task should add structured reservation date/time fields and/or availability rules only when the product is ready for a real reservation model migration.
 - No founder-only action was performed: no merge to `main`, no merge to `ai-production-saas-upgrade`, no deployment, no pricing/legal/domain/customer action, no production migration, no destructive database operation, and no force-push.

@@ -4,45 +4,45 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 
 ## Top Ten Active
 
-1. Strengthen reservation/contact data model and validation.
-   - Evidence: `ContactRequest.requested_at` is a string; public reservation payload stores date/time in a loose field.
-   - Value: improves data integrity and owner workflow reliability.
-
-2. Add end-to-end smoke coverage for public order, reservation, login, and owner dashboard happy paths.
+1. Add end-to-end smoke coverage for public order, reservation, login, and owner dashboard happy paths.
    - Evidence: backend and frontend unit/component tests exist; no browser E2E suite is present in package scripts.
    - Value: catches integration failures before demos.
 
-3. Add CSRF-specific hardening for cookie-auth admin mutations.
+2. Add CSRF-specific hardening for cookie-auth admin mutations.
    - Evidence: RAI-002 makes HttpOnly cookie admin sessions usable from the frontend; backend relies on SameSite/CORS but has no explicit CSRF token or origin-check test suite for admin mutations.
    - Value: completes the security story for cookie-auth deployments.
 
-4. Improve admin dashboard actionability for first restaurant pilots.
+3. Improve admin dashboard actionability for first restaurant pilots.
    - Evidence: admin pages and analytics overview exist; README demo flow depends on owner workflow confidence.
    - Value: helps owners understand what to do next.
 
-5. Define production legal/operator content handoff and configuration boundaries.
+4. Define production legal/operator content handoff and configuration boundaries.
    - Evidence: German Impressum/Datenschutz placeholder pages exist and docs warn legal content must be adapted.
    - Value: avoids presenting placeholder legal content as launch-ready.
 
-6. Add a stricter production Content Security Policy.
+5. Add a stricter production Content Security Policy.
    - Evidence: `docs/PRODUCTION_READINESS.md` says strict Content Security Policy is not implemented yet.
    - Value: improves browser-side production security before public pilots.
 
-7. Add backup/restore documentation and automated restore verification.
+6. Add backup/restore documentation and automated restore verification.
     - Evidence: production readiness docs mention deployment gaps, but backup/restore drills are not implemented or tested.
     - Value: improves recoverability for real operators.
 
-8. Improve mobile accessibility checks for public routes and admin workflows.
+7. Improve mobile accessibility checks for public routes and admin workflows.
     - Evidence: responsive/component tests exist, but no dedicated accessibility workflow is documented in package scripts.
     - Value: reduces customer conversion and owner-dashboard usability risk on phones.
 
-9. Implement durable S3-compatible upload storage.
+8. Implement durable S3-compatible upload storage.
     - Evidence: RAI-005 blocks production with `STORAGE_PROVIDER=local`; no durable upload provider exists yet.
     - Value: enables safe production use of images, videos, and AI knowledge documents.
 
-10. Add notification delivery audit trail or test-email action.
+9. Add notification delivery audit trail or test-email action.
     - Evidence: RAI-006 shows notification config health, but there is no owner-visible delivery history or test-send action.
     - Value: helps operators verify alerts before opening to real customers.
+
+10. Review legacy public routes and demo fallback exposure.
+    - Evidence: legacy public routes such as `/contact`, `/menu`, `/restaurant`, and `/chat` are still referenced in the repository alongside slug-based restaurant routes.
+    - Value: reduces confusing demo surface area before real restaurant outreach.
 
 ## Completed
 
@@ -64,10 +64,12 @@ Backlog priority follows `CTO.md`: broken functionality, security, tenant isolat
 - RAI-006: Show owner-visible email notification health on the admin dashboard.
   - Completed on branch `autonomous/rai-006-notification-health-dashboard`.
   - Evidence: `/admin/dashboard` now includes non-secret notification health; owner and super-admin dashboards show configured/missing email alert state with tests.
+- RAI-007: Strengthen reservation/contact validation and reservation status integrity.
+  - Completed on branch `autonomous/rai-007-reservation-contact-validation`.
+  - Evidence: `ContactCreate` now trims/bounds public reservation/contact payloads, rejects clearly past machine-readable requested times, preserves natural-language requested times, and reservation statuses are limited to the owner UI's supported values with tests.
 
 ## Later
 
 - Expand AI setup quality scoring and unanswered-question workflows.
 - Improve SEO for multiple restaurant slugs and theme variants.
-- Review whether legacy routes such as `/restaurant`, `/contact`, and `/chat` should remain public long term.
 - Decide whether the committed `restaurant-ai-platform-last-work.zip` should remain in the repository.

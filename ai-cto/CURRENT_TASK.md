@@ -10,7 +10,11 @@ Strengthen reservation/contact validation and reservation status integrity.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`APPROVED`
+
+Implementation commit: `d2ec0f5` - `Harden reservation contact validation`.
+
+CTO decision: `APPROVED`.
 
 ## Problem
 

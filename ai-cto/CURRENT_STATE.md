@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-006-notification-health-dashboard`.
+Branch inspected: `autonomous/rai-007-reservation-contact-validation`.
 
-Latest implementation commit inspected: `6903b2b` - `Show dashboard notification health`.
+Latest implementation commit inspected: `d2ec0f5` - `Harden reservation contact validation`.
 
 ## Repository Evidence
 
@@ -21,6 +21,7 @@ Latest implementation commit inspected: `6903b2b` - `Show dashboard notification
 - `RestaurantSite.tsx` renders the standard public restaurant experience and already submits reservations through the public API.
 - `WiseAyoTheme.tsx` exists as a premium public demo theme for `wise-and-ayo`.
 - RAI-001 now connects the Wise & Ayo reservation form to `/restaurants/${restaurant.slug}/reservations` and respects disabled reservations.
+- RAI-007 adds non-visual public reservation/contact form guardrails and trims reservation/contact payloads before API submission.
 - `mockRestaurants.ts` contains local fallback data for demo restaurants including Bella Napoli and Wise & Ayo.
 - German legal placeholder routes exist at `frontend/app/impressum/page.tsx` and `frontend/app/datenschutz/page.tsx`.
 
@@ -45,16 +46,19 @@ Latest implementation commit inspected: `6903b2b` - `Show dashboard notification
 - RAI-005 blocks production configuration when upload storage remains local-only.
 - Email notifications for public orders and reservation/contact requests exist in `backend/app/services/notifications.py`.
 - `/admin/dashboard` includes non-secret notification health showing configured/missing email alert state.
+- RAI-007 hardens `ContactCreate` validation by trimming/bounding public reservation/contact fields, rejecting clearly past machine-readable requested times, and preserving natural-language requested times for compatibility.
+- RAI-007 restricts reservation status updates to `new`, `confirmed`, `declined`, and `completed`, with service-level validation and lowercase normalization.
+- `ContactOut` is separate from `ContactCreate` so historical reservation records can still serialize even when their requested time is in the past.
 - Upload storage is currently local-only through `StorageService` and `STORAGE_PROVIDER=local`.
 
 ## Testing Evidence
 
 - Backend has tests covering tenant safety, security hardening, auth cookies, rate limits, storage, migrations, admin console, admin restaurants, images, documents, loading video, reliability, and knowledge flows.
 - Frontend has tests covering public restaurant pages, login, cookie-aware auth helpers, admin API request headers/credentials, AdminShell cookie gating, RestaurantSite, Wise & Ayo reservations, ChatWidget, admin components, visual builder, menu builder, theme engine, and schema/theme utilities.
-- Latest validation during RAI-006:
-  - focused admin-console backend tests: 9 tests passed.
-  - focused dashboard frontend command: 27 test files, 155 tests passed.
-  - `python -m pytest`: 176 backend tests passed.
+- Latest validation during RAI-007:
+  - focused tenant-safety backend tests: 73 tests passed.
+  - focused reservation frontend command: 27 test files, 155 tests passed.
+  - `python -m pytest`: 186 backend tests passed.
   - `pnpm.cmd test`: 27 frontend test files, 155 tests passed.
   - `pnpm.cmd build`: Next.js production build passed.
 
@@ -75,4 +79,4 @@ Latest implementation commit inspected: `6903b2b` - `Show dashboard notification
 - Database migration discipline is Alembic-based, but backup/restore drills and practiced production migration runbooks are still missing.
 - Legal pages are placeholders and must be operator-reviewed before public launch.
 - Real production deployment details, backups, monitoring, and incident procedures are not yet implemented in code.
-- Reservation/contact data still stores `requested_at` as a loose string rather than normalized date/time fields.
+- Reservation/contact data still stores `requested_at` as a loose string rather than normalized date/time fields; RAI-007 validates and bounds incoming data but does not replace the data model.
