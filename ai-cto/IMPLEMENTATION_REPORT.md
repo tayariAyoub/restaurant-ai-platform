@@ -1,85 +1,88 @@
 # Implementation Report
 
-Task: RAI-008 - Add CSRF origin protection for cookie-auth admin mutations
-Role: Codex Engineer
-Branch: autonomous/rai-008-cookie-admin-csrf
+Task: RAI-009 - Add critical backend smoke coverage for first-demo customer and owner flows
+Branch: autonomous/rai-009-demo-smoke-coverage
+Engineer: Codex
 Attempt: 1
-Status: ready for independent CTO review
-Implementation commit: this task branch commit
+Date: 2026-07-26
+
+## Summary
+
+Added a backend route-level smoke test that exercises the first-demo customer-to-owner path through mounted FastAPI routers:
+
+1. Owner logs in through `/api/auth/login`.
+2. Owner session is verified through `/api/auth/me`.
+3. Public restaurant data loads through `/api/restaurants/smoke-bistro`.
+4. Guest creates a reservation through `/api/restaurants/smoke-bistro/reservations`.
+5. Guest creates a pickup order through `/api/restaurants/smoke-bistro/orders`.
+6. Guest tracks the order through `/api/restaurants/smoke-bistro/orders/{public_id}`.
+7. Owner dashboard, restaurant overview, orders, and reservations endpoints show the public submissions.
+
+This is test coverage only. No runtime product behavior, route paths, schemas, database models, migrations, frontend UI, pricing, legal documents, deployment settings, secrets, or customer communication changed.
 
 ## Files Changed
 
+- `backend/tests/test_demo_smoke.py`
 - `ai-cto/IMPLEMENTATION_REPORT.md`
 - `ai-cto/RUN_STATE.json`
-- `backend/app/core/csrf.py`
-- `backend/app/main.py`
-- `backend/tests/test_csrf_protection.py`
 
-## Implementation Summary
+## Smoke Path Covered
 
-- Added a backend `csrf_origin_middleware`.
-- Registered the middleware in `backend/app/main.py`.
-- The middleware applies only when `AUTH_COOKIE_ENABLED=true`.
-- The middleware protects only unsafe HTTP methods:
-  - `POST`;
-  - `PUT`;
-  - `PATCH`;
-  - `DELETE`.
-- The middleware applies only to admin API paths under `settings.api_prefix` plus `/admin`.
-- The middleware checks only requests that include the configured auth cookie.
-- Requests with a bearer `Authorization` header are not checked by this CSRF middleware, preserving bearer-token API compatibility.
-- Trusted requests are allowed when:
-  - the `Origin` header matches the configured frontend origin; or
-  - `Origin` is absent and the `Referer` origin matches the configured frontend origin.
-- Requests with missing, `null`, malformed, or untrusted origins/referers are rejected with `403` and `Cross-site admin request rejected`.
-- Safe methods, public/customer routes, and bearer-token requests are not newly blocked.
-- No frontend files, auth response payloads, public routes, database schema, migrations, pricing, legal documents, domains, DNS, deployment, production secrets, or customer communication were changed.
+- `POST /api/auth/login`
+- `GET /api/auth/me`
+- `GET /api/restaurants/{slug}`
+- `POST /api/restaurants/{slug}/reservations`
+- `POST /api/restaurants/{slug}/orders`
+- `GET /api/restaurants/{slug}/orders/{public_id}`
+- `GET /api/admin/dashboard`
+- `GET /api/admin/restaurants-overview`
+- `GET /api/admin/restaurants/{id}/orders`
+- `GET /api/admin/restaurants/{id}/reservations`
 
-## Tests Added Or Updated
+## Test Design
 
-- Added `backend/tests/test_csrf_protection.py` covering:
-  - missing origin rejection for cookie-auth admin mutation;
-  - `Origin: null` rejection;
-  - untrusted origin rejection;
-  - untrusted referer rejection;
-  - malformed origin rejection;
-  - trusted origin allowed;
-  - trusted referer allowed when origin is absent;
-  - admin safe method allowed without origin;
-  - public route mutation allowed without origin;
-  - bearer mutation without cookie allowed;
-  - bearer mutation with cookie allowed;
-  - CSRF middleware disabled when cookie auth is disabled.
+- Uses the real `auth`, `public`, and `admin` routers mounted under `/api`.
+- Uses an in-memory SQLite database with one owner, one published restaurant, one theme, one menu category, and one available menu item.
+- Uses the real login/token/auth dependency path.
+- Mocks notification calls so no email/SMTP dependency is needed.
+- Avoids browser E2E tooling or new dependencies, matching the scoped CTO task.
 
 ## Validation
 
-- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\backend; python -m pytest tests/test_csrf_protection.py tests/test_security_hardening.py tests/test_auth_cookies.py -q`
-  - Passed: 21 tests.
-  - Warnings: existing FastAPI/Python deprecation warnings.
-- `cd C:\Users\tayar\Desktop\restaurant-ai-platform\backend; python -m pytest`
-  - Passed: 198 tests.
-  - Warnings: existing FastAPI/Python deprecation warnings.
-- Frontend validation:
-  - Not run; no frontend files changed.
-- `cd C:\Users\tayar\Desktop\restaurant-ai-platform; git diff --check`
-  - Passed.
-- `cd C:\Users\tayar\Desktop\restaurant-ai-platform; python -m json.tool ai-cto\RUN_STATE.json`
-  - Passed after the `READY_FOR_REVIEW` state update.
+Focused backend smoke test:
 
-## Known Limitations
+```powershell
+cd backend
+python -m pytest tests/test_demo_smoke.py -q
+```
 
-- This is an origin/referer CSRF guard, not a synchronizer-token CSRF system.
-- Deployments must preserve `Origin` or `Referer` headers for cookie-auth admin mutations.
-- Wildcard frontend origins are not treated as trusted by the CSRF middleware.
-- Logout is not included because this scoped task protects admin mutations under `/api/admin`.
+Result: passed, `1 passed`.
 
-## Risk Assessment
+Full backend test suite:
 
-- Security improves for cookie-backed admin sessions without changing bearer auth compatibility.
-- Public customer flows are not affected because the path check is admin-only.
-- Tenant isolation is not weakened; this middleware blocks requests before admin route handlers run.
-- Runtime risk is low because the middleware requires the auth cookie, unsafe method, and admin path before enforcing origin trust.
+```powershell
+cd backend
+python -m pytest
+```
 
-## Final Engineer Git Status
+Result: passed, `199 passed`.
 
-- Implementation branch is ready for CTO review after commit.
+Frontend validation:
+
+Not run. No frontend files changed.
+
+Whitespace and JSON validation:
+
+```powershell
+git diff --check
+python -m json.tool ai-cto/RUN_STATE.json
+```
+
+Result: passed.
+
+## Risks And Notes
+
+- This is route-level smoke coverage, not browser E2E coverage of the Next.js UI.
+- Future Playwright/Cypress coverage remains a separate tooling decision.
+- The new test intentionally keeps fixture data small to reduce brittleness.
+- No founder-only action was performed.
