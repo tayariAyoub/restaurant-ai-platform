@@ -2,80 +2,77 @@
 
 ## Task ID
 
-`RAI-005`
+`RAI-006`
 
 ## Title
 
-Block production startup when upload storage is local-only.
+Show owner-visible email notification health on the admin dashboard.
 
 ## State
 
-`APPROVED`
-
-Implementation commit: `19e974b` - `Block production local upload storage`.
-
-CTO decision: `APPROVED`.
+`READY_FOR_ENGINEERING`
 
 ## Problem
 
-RestaurantAI lets owners upload restaurant images, loading videos, and AI knowledge documents. The repository currently implements only local filesystem storage through `StorageService` and serves files from `/uploads`. That is acceptable for local demos, but unsafe for real hosted production unless the host has an intentional durable shared volume strategy. The current configuration validation rejects unsupported storage providers, but it does not reject `APP_ENV=production` with `STORAGE_PROVIDER=local`.
+RestaurantAI can create public orders and reservation/contact requests, and RAI hardening added email notifications when SMTP configuration is present. If SMTP configuration is missing or incomplete, the customer request still succeeds and the backend logs the issue, but the restaurant owner/admin dashboard does not show whether email alerts are actually configured.
 
-Because no production-suitable object storage provider exists in the codebase yet, the safest production-readiness step is to hard-block production startup for local-only upload storage rather than silently allowing uploads that may be lost on redeploys, container replacement, or multi-instance hosting.
+For a restaurant pilot, missing an order or table request is a major trust failure. Owners need a visible dashboard signal that new requests are saved in RestaurantAI but email alerts may not be active.
 
 ## Repository Evidence
 
-- `backend/app/services/storage.py` implements `LocalStorageProvider` and `StorageService`.
-- `get_storage_service()` supports only `settings.storage_provider == "local"` and raises for any other provider.
-- `backend/app/main.py` mounts `/uploads` from `settings.upload_dir`.
-- Admin image, loading video, and document routes depend on this storage path.
-- `backend/tests/test_storage.py` covers local upload validation and safe filenames.
-- `backend/app/core/config.py` rejects unknown `STORAGE_PROVIDER` values but currently permits `local` in production.
-- `docs/PRODUCTION_READINESS.md` says `STORAGE_PROVIDER` currently supports only local.
-- `README.md` lists object storage as a remaining public-launch gap.
+- `backend/app/services/notifications.py` sends order and reservation/contact emails only when `SMTP_HOST`, `SMTP_FROM_EMAIL`, and `NOTIFICATION_TO_EMAIL` are configured.
+- `missing_notification_config()` returns the missing notification configuration keys.
+- Public order/reservation tests in `backend/tests/test_tenant_safety.py` prove missing notification config does not break customer requests and only logs.
+- `backend/app/services/admin_console.py` builds `DashboardStats` for `/admin/dashboard`.
+- `backend/app/schemas.py` defines `DashboardStats` without notification health.
+- `frontend/app/admin/dashboard/page.tsx` already renders owner and super-admin dashboard status cards from `/admin/dashboard`.
+- `frontend/lib/types.ts` defines the matching `DashboardStats` frontend type.
+- No existing dashboard page test file was found.
 
 ## Affected Users
 
-- Restaurant owners whose uploaded photos, videos, and knowledge documents must not disappear after deployment operations.
-- Customers, because broken public images or missing AI knowledge damage trust.
-- Ayoub during pilots, because local-only production upload storage creates avoidable operational and reputational risk.
+- Restaurant owners relying on email alerts for new orders and reservation requests.
+- Super admins responsible for setting up restaurant pilots.
+- Ayoub during demos and first pilots, because notification misconfiguration must be visible before it becomes a missed-order incident.
 
 ## Business Value
 
-This prevents a real pilot from launching with fragile upload persistence. It is better to fail configuration loudly than to sell a system that can lose restaurant media and AI source documents.
+This makes the existing notification feature operationally trustworthy. It turns a hidden backend log into an owner-visible action item before real customers depend on it.
 
 ## Exact Scope
 
-Implement a small hard production blocker:
+Implement a small notification health signal:
 
-- Add backend configuration validation that rejects `APP_ENV=production` with `STORAGE_PROVIDER=local`.
-- Keep `STORAGE_PROVIDER=local` allowed for development/test/local demo environments.
-- Keep unsupported providers rejected everywhere until a real provider is implemented.
-- Add or update backend tests proving:
-  - local storage is allowed outside production;
-  - production rejects local storage with a clear error;
-  - unsupported storage providers are still rejected.
-- Update docs/env text minimally so operators understand:
-  - local upload storage is local/demo only;
-  - production cannot safely use `STORAGE_PROVIDER=local`;
-  - a durable object storage/provider implementation is required before production upload use.
+- Add a backend notification health summary derived from existing notification config, without exposing secrets.
+- Include the summary in `DashboardStats`.
+- Show a compact dashboard panel/banner for owners and admins:
+  - green/ready when required email notification config is present;
+  - amber/warning when required config is missing;
+  - explain that orders/reservations are still saved in the dashboard even when email alerts are not active;
+  - list only safe missing environment variable names, not values.
+- Add backend tests for configured and missing notification health.
+- Add focused frontend dashboard tests for warning and configured states.
 
 Likely files:
 
-- `backend/app/core/config.py`
-- `backend/tests/test_config_validation.py`
-- `.env.example`
-- `README.md`
-- `docs/PRODUCTION_READINESS.md`
+- `backend/app/services/notifications.py`
+- `backend/app/services/admin_console.py`
+- `backend/app/schemas.py`
+- `backend/tests/test_admin_console.py`
+- `frontend/lib/types.ts`
+- `frontend/app/admin/dashboard/page.tsx`
+- `frontend/app/admin/dashboard/page.test.tsx`
 - `ai-cto/IMPLEMENTATION_REPORT.md`
 - `ai-cto/RUN_STATE.json`
 
 ## Acceptance Criteria
 
-- `collect_configuration_issues()` returns an error for `APP_ENV=production` with `STORAGE_PROVIDER=local`.
-- The storage error message is clear enough to tell an operator that durable production storage is not implemented/configured.
-- Development/test configs with `STORAGE_PROVIDER=local` remain valid apart from unrelated warnings such as missing OpenAI keys.
-- Unknown storage providers remain rejected.
-- No upload route, frontend UI, database schema, Alembic migration, auth, ordering, reservation, notification, pricing, legal, domain, DNS, or deployment behavior is otherwise changed.
+- `/admin/dashboard` includes non-secret notification health data.
+- Missing SMTP notification config is visible in the admin dashboard with clear fallback guidance.
+- Configured SMTP notification state is visible as ready/healthy.
+- No SMTP usernames/passwords or secret values are exposed.
+- Existing order/reservation creation behavior is unchanged.
+- No new notification channels, SMS, payments, database schema, migrations, pricing, legal, deployment, domains, DNS, or customer communication changes.
 
 ## Tests Required
 
@@ -83,7 +80,14 @@ Run focused backend tests:
 
 ```powershell
 cd backend
-python -m pytest tests/test_config_validation.py tests/test_storage.py
+python -m pytest tests/test_admin_console.py
+```
+
+Run focused frontend tests:
+
+```powershell
+cd frontend
+pnpm.cmd test -- dashboard
 ```
 
 Run full backend tests:
@@ -93,7 +97,7 @@ cd backend
 python -m pytest
 ```
 
-Frontend tests/build are optional unless frontend files change. If frontend files change, run:
+Run full frontend tests and build:
 
 ```powershell
 cd frontend
@@ -103,29 +107,30 @@ pnpm.cmd build
 
 ## Prohibited Unrelated Changes
 
-- Do not add a fake or placeholder object storage implementation.
-- Do not add new storage dependencies.
-- Do not change upload routes or payloads.
-- Do not remove local demo upload support.
-- Do not change database schema or migrations.
-- Do not touch frontend/admin UI, public website, auth, order/reservation behavior, notifications, pricing, legal pages, domains, DNS, secrets, or customer communication.
+- Do not add SMS, push notifications, webhooks, or a notification center.
+- Do not change public order/reservation payloads or behavior.
+- Do not expose SMTP credentials or secret values.
+- Do not add database schema or migrations.
+- Do not redesign the dashboard.
+- Do not touch pricing, legal pages, domains, DNS, deployment, secrets, or customer communication.
 - Do not merge into `main` or `ai-production-saas-upgrade`.
 - Do not deploy or force-push.
 
 ## Risks
 
-- Production deployments using `APP_ENV=production` will fail until durable upload storage is implemented. This is intentional for safety.
-- Local developers who accidentally set `APP_ENV=production` will see a stricter validation error and must switch back to development or implement/configure production storage.
-- Documentation must be clear that this is a protective blocker, not a finished production storage solution.
+- Dashboard API shape changes must stay backward-compatible enough for frontend updates in the same branch.
+- The warning copy must be operationally useful without exposing infrastructure secrets to restaurant owners.
+- Tests must not depend on real SMTP or environment secrets.
 
 ## Completion Evidence
 
 Codex must provide:
 
 - files changed;
-- exact storage validation rules after the change;
+- exact dashboard notification health fields;
 - tests added/updated;
 - validation command results;
+- frontend build result;
 - final git status;
 - implementation commit hash;
 - confirmation that the task branch was integrated into `autonomous-integration` only after CTO approval;
