@@ -20,6 +20,13 @@ def make_config(**overrides):
         "admin_password": "safe-development-admin-password",
         "demo_owner_password": "safe-development-owner-password",
         "storage_provider": "local",
+        "s3_bucket": "",
+        "s3_region": "",
+        "s3_endpoint_url": "",
+        "s3_public_base_url": "",
+        "s3_key_prefix": "uploads",
+        "s3_access_key_id": "",
+        "s3_secret_access_key": "",
         "auto_migrate_on_startup": False,
         "seed_demo_data": False,
         "openai_api_key": "",
@@ -71,7 +78,7 @@ def test_production_requires_secure_cookie_flag_when_cookie_auth_is_enabled():
 
 
 def test_unknown_storage_provider_is_rejected():
-    report = collect_configuration_issues(make_config(storage_provider="s3"))
+    report = collect_configuration_issues(make_config(storage_provider="filesystem"))
 
     assert "STORAGE_PROVIDER" in " ".join(report.errors)
 
@@ -95,6 +102,90 @@ def test_production_rejects_local_upload_storage():
     )
 
     assert "STORAGE_PROVIDER=local" in " ".join(report.errors)
+
+
+def test_s3_storage_provider_requires_bucket_and_region():
+    report = collect_configuration_issues(make_config(storage_provider="s3"))
+
+    assert "S3_BUCKET" in " ".join(report.errors)
+    assert "S3_REGION" in " ".join(report.errors)
+
+
+def test_s3_storage_provider_is_allowed_when_configured():
+    report = collect_configuration_issues(
+        make_config(
+            storage_provider="s3",
+            s3_bucket="restaurant-assets",
+            s3_region="eu-central-1",
+            s3_public_base_url="https://cdn.example.com/restaurant-assets",
+        )
+    )
+
+    assert not any("STORAGE_PROVIDER" in error for error in report.errors)
+    assert not any("S3_" in error for error in report.errors)
+
+
+def test_s3_credentials_must_be_configured_together():
+    report = collect_configuration_issues(
+        make_config(
+            storage_provider="s3",
+            s3_bucket="restaurant-assets",
+            s3_region="eu-central-1",
+            s3_access_key_id="key-only",
+        )
+    )
+
+    assert "S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY" in " ".join(report.errors)
+
+
+def test_production_allows_s3_storage_when_configured():
+    report = collect_configuration_issues(
+        make_config(
+            app_env="production",
+            jwt_secret="production-secret-with-enough-length",
+            database_url="postgresql+psycopg://user:pass@db:5432/app",
+            frontend_origin="https://app.example.com",
+            frontend_url="https://app.example.com",
+            storage_provider="s3",
+            s3_bucket="restaurant-assets",
+            s3_region="eu-central-1",
+            s3_public_base_url="https://cdn.example.com/restaurant-assets",
+        )
+    )
+
+    assert report.errors == []
+
+
+def test_production_s3_storage_requires_public_base_url():
+    report = collect_configuration_issues(
+        make_config(
+            app_env="production",
+            jwt_secret="production-secret-with-enough-length",
+            database_url="postgresql+psycopg://user:pass@db:5432/app",
+            frontend_origin="https://app.example.com",
+            frontend_url="https://app.example.com",
+            storage_provider="s3",
+            s3_bucket="restaurant-assets",
+            s3_region="eu-central-1",
+        )
+    )
+
+    assert "S3_PUBLIC_BASE_URL" in " ".join(report.errors)
+
+
+def test_s3_url_settings_must_be_http_urls():
+    report = collect_configuration_issues(
+        make_config(
+            storage_provider="s3",
+            s3_bucket="restaurant-assets",
+            s3_region="eu-central-1",
+            s3_endpoint_url="not-a-url",
+            s3_public_base_url="https://cdn.example.com/assets?token=bad",
+        )
+    )
+
+    assert "S3_ENDPOINT_URL" in " ".join(report.errors)
+    assert "S3_PUBLIC_BASE_URL" in " ".join(report.errors)
 
 
 def test_invalid_log_level_is_rejected():

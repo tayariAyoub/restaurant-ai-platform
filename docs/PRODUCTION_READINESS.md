@@ -84,7 +84,13 @@ The backend requires these values:
 | `SEED_DEMO_DATA` | Local only | Keep `true` only for local/private demos. Set `false` or leave unset in production. |
 | `FRONTEND_ORIGIN` | Yes | Preferred CORS origin, for example `https://your-domain.com`. Do not use `*` in production. |
 | `FRONTEND_URL` | Compatible fallback | Existing deployments can keep using this, but `FRONTEND_ORIGIN` is preferred for new production config. |
-| `STORAGE_PROVIDER` | Yes | Currently supports `local` only, and production rejects local storage until durable upload storage is implemented. |
+| `STORAGE_PROVIDER` | Yes | Use `s3` for production durable upload storage. `local` is development/demo only and is rejected in production. |
+| `S3_BUCKET` | When `STORAGE_PROVIDER=s3` | S3-compatible bucket for restaurant uploads. |
+| `S3_REGION` | When `STORAGE_PROVIDER=s3` | Region used by the S3 client. |
+| `S3_ENDPOINT_URL` | Optional | Custom S3-compatible endpoint such as MinIO or managed object storage. Leave empty for AWS S3 defaults. |
+| `S3_PUBLIC_BASE_URL` | Production with `s3` | Public browser-readable bucket/CDN base URL used in restaurant image/video URLs. |
+| `S3_KEY_PREFIX` | Optional | Object key prefix for uploads; defaults to `uploads`. |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Optional | Configure both together for explicit credentials, or omit both when the runtime provides credentials. |
 | `AUTO_MIGRATE_ON_STARTUP` | Local only | Explicit local/demo compatibility bridge. Keep unset or `false` in production and run Alembic explicitly. |
 
 Frontend/public URL variables:
@@ -296,7 +302,9 @@ When `APP_ENV=production`, RestaurantAI rejects unsafe defaults such as demo JWT
 
 ### Production startup fails because `STORAGE_PROVIDER=local`
 
-This is intentional. Restaurant images, loading videos, and AI knowledge documents are product data. The current codebase only implements local filesystem upload storage, which is suitable for local demos but unsafe for production container replacement or multi-instance hosting. Implement and configure durable upload storage before running with `APP_ENV=production`.
+This is intentional. Restaurant images, loading videos, and AI knowledge documents are product data. Local filesystem upload storage is suitable for local demos but unsafe for production container replacement or multi-instance hosting.
+
+For production, set `STORAGE_PROVIDER=s3` and configure a real S3-compatible bucket, region, public base URL, credentials or runtime identity, bucket policy/CORS, backups, and lifecycle rules before accepting real restaurant uploads. The application can write and delete objects, but the bucket/CDN access policy is still an operator responsibility.
 
 ### Backend tests fail on local Python
 

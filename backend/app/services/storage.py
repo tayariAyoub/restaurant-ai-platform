@@ -1,7 +1,10 @@
+import mimetypes
 import re
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Protocol
+from urllib.parse import quote, unquote
 
 from fastapi import HTTPException, status
 
@@ -54,11 +57,33 @@ class StoredFile:
     path: str
 
 
+class StorageProvider(Protocol):
+    def save(
+        self,
+        restaurant_id: int,
+        content: bytes,
+        filename: str,
+        folder: str = "",
+        content_type: str | None = None,
+    ) -> StoredFile:
+        ...
+
+    def delete_url(self, url: str) -> None:
+        ...
+
+
 class LocalStorageProvider:
     def __init__(self, root: str) -> None:
         self.root = Path(root)
 
-    def save(self, restaurant_id: int, content: bytes, filename: str, folder: str = "") -> StoredFile:
+    def save(
+        self,
+        restaurant_id: int,
+        content: bytes,
+        filename: str,
+        folder: str = "",
+        content_type: str | None = None,
+    ) -> StoredFile:
         safe_name = safe_filename(filename)
         directory = self.root / str(restaurant_id)
         if folder:
@@ -84,13 +109,90 @@ class LocalStorageProvider:
         target.unlink(missing_ok=True)
 
 
+class S3StorageProvider:
+    def __init__(
+        self,
+        *,
+        bucket: str,
+        region: str,
+        endpoint_url: str = "",
+        public_base_url: str = "",
+        key_prefix: str = "uploads",
+        access_key_id: str = "",
+        secret_access_key: str = "",
+        client: Any | None = None,
+    ) -> None:
+        self.bucket = bucket.strip()
+        self.region = region.strip()
+        self.endpoint_url = endpoint_url.strip().rstrip("/")
+        self.key_prefix = safe_s3_key_prefix(key_prefix)
+        self.public_base_url = build_s3_public_base_url(
+            bucket=self.bucket,
+            region=self.region,
+            endpoint_url=self.endpoint_url,
+            public_base_url=public_base_url,
+        )
+        self.client = client or create_s3_client(
+            region=self.region,
+            endpoint_url=self.endpoint_url,
+            access_key_id=access_key_id,
+            secret_access_key=secret_access_key,
+        )
+
+    def save(
+        self,
+        restaurant_id: int,
+        content: bytes,
+        filename: str,
+        folder: str = "",
+        content_type: str | None = None,
+    ) -> StoredFile:
+        safe_name = safe_filename(filename)
+        key = self._key_for(restaurant_id, safe_name, folder)
+        self.client.put_object(
+            Bucket=self.bucket,
+            Key=key,
+            Body=content,
+            ContentType=content_type
+            or mimetypes.guess_type(safe_name)[0]
+            or "application/octet-stream",
+        )
+        return StoredFile(
+            url=f"{self.public_base_url}/{quote(key, safe='/')}",
+            filename=safe_name,
+            path=key,
+        )
+
+    def delete_url(self, url: str) -> None:
+        key = self._key_from_url(url)
+        if not key:
+            return
+        self.client.delete_object(Bucket=self.bucket, Key=key)
+
+    def _key_for(self, restaurant_id: int, filename: str, folder: str = "") -> str:
+        parts = [self.key_prefix, str(restaurant_id)]
+        if folder:
+            parts.append(safe_path_segment(folder))
+        parts.append(filename)
+        return "/".join(part.strip("/") for part in parts if part)
+
+    def _key_from_url(self, url: str) -> str | None:
+        prefix = f"{self.public_base_url}/"
+        if not url.startswith(prefix):
+            return None
+        key = unquote(url.removeprefix(prefix))
+        if key == self.key_prefix or key.startswith(f"{self.key_prefix}/"):
+            return key
+        return None
+
+
 class StorageService:
-    def __init__(self, provider: LocalStorageProvider) -> None:
+    def __init__(self, provider: StorageProvider) -> None:
         self.provider = provider
 
     def save_image(self, restaurant_id: int, content: bytes, original_filename: str | None, content_type: str | None) -> StoredFile:
         filename = validate_image_upload(content, original_filename, content_type)
-        return self.provider.save(restaurant_id, content, filename)
+        return self.provider.save(restaurant_id, content, filename, content_type=content_type)
 
     def save_document(self, restaurant_id: int, content: bytes, original_filename: str | None) -> StoredFile:
         filename = validate_document_upload(content, original_filename)
@@ -98,16 +200,71 @@ class StorageService:
 
     def save_video(self, restaurant_id: int, content: bytes, original_filename: str | None, content_type: str | None) -> StoredFile:
         filename = validate_video_upload(content, original_filename, content_type)
-        return self.provider.save(restaurant_id, content, filename, folder="videos")
+        return self.provider.save(restaurant_id, content, filename, folder="videos", content_type=content_type)
 
     def delete_url(self, url: str) -> None:
         self.provider.delete_url(url)
 
 
 def get_storage_service() -> StorageService:
-    if settings.storage_provider != "local":
-        raise RuntimeError(f"Unsupported storage provider: {settings.storage_provider}")
-    return StorageService(LocalStorageProvider(settings.upload_dir))
+    storage_provider = settings.storage_provider.strip().lower()
+    if storage_provider == "local":
+        return StorageService(LocalStorageProvider(settings.upload_dir))
+    if storage_provider == "s3":
+        return StorageService(
+            S3StorageProvider(
+                bucket=settings.s3_bucket,
+                region=settings.s3_region,
+                endpoint_url=settings.s3_endpoint_url,
+                public_base_url=settings.s3_public_base_url,
+                key_prefix=settings.s3_key_prefix,
+                access_key_id=settings.s3_access_key_id,
+                secret_access_key=settings.s3_secret_access_key,
+            )
+        )
+    raise RuntimeError(f"Unsupported storage provider: {settings.storage_provider}")
+
+
+def create_s3_client(
+    *,
+    region: str,
+    endpoint_url: str = "",
+    access_key_id: str = "",
+    secret_access_key: str = "",
+) -> Any:
+    try:
+        import boto3
+        from botocore.config import Config as BotoConfig
+    except ImportError as exc:
+        raise RuntimeError("boto3 is required when STORAGE_PROVIDER=s3") from exc
+
+    kwargs: dict[str, Any] = {"region_name": region}
+    if endpoint_url:
+        kwargs["endpoint_url"] = endpoint_url
+        kwargs["config"] = BotoConfig(s3={"addressing_style": "path"})
+    if access_key_id and secret_access_key:
+        kwargs["aws_access_key_id"] = access_key_id
+        kwargs["aws_secret_access_key"] = secret_access_key
+    return boto3.client("s3", **kwargs)
+
+
+def build_s3_public_base_url(
+    *,
+    bucket: str,
+    region: str,
+    endpoint_url: str = "",
+    public_base_url: str = "",
+) -> str:
+    if public_base_url.strip():
+        return public_base_url.strip().rstrip("/")
+    if endpoint_url.strip():
+        return f"{endpoint_url.strip().rstrip('/')}/{bucket.strip()}"
+    return f"https://{bucket.strip()}.s3.{region.strip()}.amazonaws.com"
+
+
+def safe_s3_key_prefix(value: str) -> str:
+    parts = [safe_path_segment(part) for part in value.replace("\\", "/").split("/") if part.strip()]
+    return "/".join(parts) or "uploads"
 
 
 def validate_image_upload(content: bytes, original_filename: str | None, content_type: str | None) -> str:

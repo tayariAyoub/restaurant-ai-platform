@@ -11,6 +11,7 @@ LOCAL_DEMO_PASSWORDS = {"admin12345", "owner12345"}
 MIN_PRODUCTION_SECRET_LENGTH = 32
 ALLOWED_JWT_ALGORITHMS = {"HS256", "HS384", "HS512"}
 ALLOWED_COOKIE_SAMESITE = {"lax", "strict", "none"}
+ALLOWED_STORAGE_PROVIDERS = {"local", "s3"}
 COOKIE_NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,80}$")
 WEAK_SECRET_MARKERS = {
     "changeme",
@@ -47,6 +48,13 @@ class Settings(BaseSettings):
     demo_owner_password: str = ""
     upload_dir: str = "uploads"
     storage_provider: str = "local"
+    s3_bucket: str = ""
+    s3_region: str = ""
+    s3_endpoint_url: str = ""
+    s3_public_base_url: str = ""
+    s3_key_prefix: str = "uploads"
+    s3_access_key_id: str = ""
+    s3_secret_access_key: str = ""
     auto_migrate_on_startup: bool = False
     seed_demo_data: bool = False
     rate_limit_chat_per_minute: int = 10
@@ -144,6 +152,17 @@ def _validate_frontend_origin(config: Any, errors: list[str], warnings: list[str
             errors.append("FRONTEND_ORIGIN must not point to localhost in production.")
 
 
+def _validate_http_url_setting(value: str, env_name: str, errors: list[str]) -> None:
+    if not value:
+        return
+    parsed = urlparse(value)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        errors.append(f"{env_name} must be a valid http(s) URL.")
+        return
+    if parsed.query or parsed.fragment:
+        errors.append(f"{env_name} must not include query strings or fragments.")
+
+
 def _validate_auth_settings(config: Any, errors: list[str], warnings: list[str]) -> None:
     jwt_algorithm = _clean(getattr(config, "jwt_algorithm", "HS256")).upper()
     if jwt_algorithm not in ALLOWED_JWT_ALGORITHMS:
@@ -173,6 +192,43 @@ def _validate_auth_settings(config: Any, errors: list[str], warnings: list[str])
         errors.append("AUTH_COOKIE_SECURE must be true when cookie auth is enabled in production.")
     if same_site == "none" and not auth_cookie_secure:
         errors.append("AUTH_COOKIE_SECURE must be true when AUTH_COOKIE_SAMESITE=none.")
+
+
+def _validate_storage_settings(config: Any, errors: list[str], warnings: list[str]) -> None:
+    storage_provider = _clean(getattr(config, "storage_provider", "local")).lower()
+    if storage_provider not in ALLOWED_STORAGE_PROVIDERS:
+        errors.append("STORAGE_PROVIDER must be 'local' or 's3'.")
+        return
+
+    if storage_provider == "local":
+        if _is_production(config):
+            errors.append(
+                "STORAGE_PROVIDER=local is not allowed in production. Configure durable production upload storage before launch."
+            )
+        return
+
+    required_values = {
+        "S3_BUCKET": "s3_bucket",
+        "S3_REGION": "s3_region",
+    }
+    for env_name, attr_name in required_values.items():
+        if not _clean(getattr(config, attr_name, "")):
+            errors.append(f"{env_name} is required when STORAGE_PROVIDER=s3.")
+
+    access_key_id = _clean(getattr(config, "s3_access_key_id", ""))
+    secret_access_key = _clean(getattr(config, "s3_secret_access_key", ""))
+    if bool(access_key_id) != bool(secret_access_key):
+        errors.append("S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must be configured together.")
+
+    endpoint_url = _clean(getattr(config, "s3_endpoint_url", ""))
+    public_base_url = _clean(getattr(config, "s3_public_base_url", ""))
+    _validate_http_url_setting(endpoint_url, "S3_ENDPOINT_URL", errors)
+    _validate_http_url_setting(public_base_url, "S3_PUBLIC_BASE_URL", errors)
+
+    if _is_production(config) and not public_base_url:
+        errors.append(
+            "S3_PUBLIC_BASE_URL is required in production when STORAGE_PROVIDER=s3 so uploaded assets have browser-usable URLs."
+        )
 
 
 def collect_configuration_issues(config: Any) -> ConfigurationReport:
@@ -228,13 +284,7 @@ def collect_configuration_issues(config: Any) -> ConfigurationReport:
         if _clean(getattr(config, attr_name, "")) in LOCAL_DEMO_PASSWORDS:
             _add_security_issue(config, errors, warnings, f"{env_name} is using a local demo value.")
 
-    storage_provider = _clean(getattr(config, "storage_provider", "local")).lower()
-    if storage_provider != "local":
-        errors.append("STORAGE_PROVIDER currently supports only 'local'.")
-    elif _is_production(config):
-        errors.append(
-            "STORAGE_PROVIDER=local is not allowed in production. Configure durable production upload storage before launch."
-        )
+    _validate_storage_settings(config, errors, warnings)
 
     if _is_production(config) and getattr(config, "auto_migrate_on_startup", None) is True:
         errors.append("AUTO_MIGRATE_ON_STARTUP must be false in production. Run Alembic migrations explicitly.")

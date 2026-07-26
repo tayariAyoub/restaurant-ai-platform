@@ -199,7 +199,13 @@ Create `.env` from `.env.example`. Never commit `.env`.
 | `NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS` | Shows demo credential helper buttons on the admin login page when `true`; keep unset or `false` in production |
 | `NEXT_PUBLIC_AUTH_COOKIE_ENABLED` | Set to `true` when backend `AUTH_COOKIE_ENABLED=true` so the admin frontend uses HttpOnly cookie sessions instead of localStorage bearer tokens |
 | `BACKEND_INTERNAL_URL` | Backend URL used by the Next.js proxy |
-| `STORAGE_PROVIDER` | Upload storage backend; only `local` exists today and production rejects it until durable storage is implemented |
+| `STORAGE_PROVIDER` | Upload storage backend: `local` for development/demo, `s3` for durable S3-compatible object storage. Production rejects `local` |
+| `S3_BUCKET` | Bucket name required when `STORAGE_PROVIDER=s3` |
+| `S3_REGION` | S3 region required when `STORAGE_PROVIDER=s3` |
+| `S3_ENDPOINT_URL` | Optional S3-compatible endpoint URL, for example a MinIO or managed object-storage endpoint |
+| `S3_PUBLIC_BASE_URL` | Public browser-readable bucket/CDN base URL. Required in production when `STORAGE_PROVIDER=s3` |
+| `S3_KEY_PREFIX` | Object key prefix for uploads; defaults to `uploads` |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Optional explicit S3 credentials. Configure both together, or omit both when the runtime provides credentials |
 | `AUTO_MIGRATE_ON_STARTUP` | Explicit local/demo schema compatibility bridge; defaults to disabled when unset. Set to `false` in production and run Alembic explicitly |
 | `RATE_LIMIT_CHAT_PER_MINUTE` | Public chat messages allowed per minute per IP; defaults to `10` for demos |
 | `RATE_LIMIT_RESERVATIONS_PER_MINUTE` | Public reservation requests allowed per minute per IP |
@@ -310,7 +316,7 @@ docker-compose.yml  local full-stack environment
 - Replace all development credentials before deploying.
 - Keep `SEED_DEMO_DATA=false` and `NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS=false` in production.
 - Prefer `AUTH_COOKIE_ENABLED=true` with `NEXT_PUBLIC_AUTH_COOKIE_ENABLED=true` for production admin sessions so browser JavaScript does not persist the bearer token.
-- Before a public launch, add password reset, audit logs, backups, durable upload storage, monitoring, and practiced Alembic migration/runbook procedures.
+- Before a public launch, add password reset, audit logs, backups, monitoring, and practiced Alembic migration/runbook procedures. Configure and verify durable S3-compatible upload storage before accepting real restaurant media.
 
 ## Team workflow
 
