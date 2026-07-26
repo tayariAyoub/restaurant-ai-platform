@@ -101,6 +101,11 @@ Frontend/public URL variables:
 | `NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS` | Local only | Shows demo credential helpers on the admin login page. Keep unset or `false` in production. |
 | `NEXT_PUBLIC_AUTH_COOKIE_ENABLED` | Recommended when cookie auth is enabled | Set to `true` in the frontend build when backend `AUTH_COOKIE_ENABLED=true`; this keeps admin sessions on HttpOnly cookies instead of localStorage bearer tokens. |
 | `BACKEND_INTERNAL_URL` | Yes in Docker | Internal URL used by Next.js rewrites, usually `http://backend:8000`. |
+| `CSP_IMAGE_SRC` | Optional | Extra trusted image origins for the frontend production Content Security Policy, for example the public S3/CDN origin. Use explicit origins only. |
+| `CSP_MEDIA_SRC` | Optional | Extra trusted media origins for the frontend production Content Security Policy. Use explicit origins only. |
+| `CSP_FONT_SRC` | Optional | Extra trusted font origins for the frontend production Content Security Policy. Use explicit origins only. |
+| `CSP_STYLE_SRC` | Optional | Extra trusted stylesheet origins for the frontend production Content Security Policy. Use explicit origins only. |
+| `CSP_CONNECT_SRC` | Optional | Extra trusted browser API origins for the frontend production Content Security Policy. Same-origin `/api` works without this. |
 
 Optional but recommended:
 
@@ -163,7 +168,19 @@ In production, the backend also adds:
 
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains`
 
-No strict Content Security Policy is added yet so FastAPI docs remain usable in development.
+The frontend adds a production `Content-Security-Policy` header through Next.js. Development mode does not add this production policy so local Fast Refresh/Turbopack workflows stay usable.
+
+Current frontend CSP behavior:
+
+- keeps scripts, browser API calls, forms, frames, objects, manifests, workers, and base URLs same-origin unless explicitly listed;
+- allows current demo images from `https://images.unsplash.com`;
+- allows Google Fonts used by the Wise & Ayo theme through `https://fonts.googleapis.com` and `https://fonts.gstatic.com`;
+- allows `data:` and `blob:` for current image/media/font usage;
+- rejects configured wildcard sources and production `unsafe-eval`.
+
+The current policy still includes `unsafe-inline` for scripts and styles because the existing Next.js/static output, JSON-LD snippets, and component style tags rely on inline script/style execution. Treat this as known CSP debt. Moving to nonce-based CSP would require a separate rendering and middleware architecture task.
+
+For production S3/CDN uploads, set `CSP_IMAGE_SRC` and `CSP_MEDIA_SRC` to the public asset origin, for example `https://cdn.example.com`. Use explicit origins only; wildcard sources are rejected.
 
 ## Auth and Rate Limiting
 

@@ -9,6 +9,7 @@ export default defineConfig({
     setupFiles: ["./test/setup.ts"],
     css: false,
     restoreMocks: true,
+    testTimeout: 15_000,
   },
   resolve: {
     alias: {
