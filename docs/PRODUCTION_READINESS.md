@@ -93,6 +93,7 @@ Frontend/public URL variables:
 | --- | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Yes for production SEO | Public canonical site URL, for example `https://your-domain.com`. |
 | `NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS` | Local only | Shows demo credential helpers on the admin login page. Keep unset or `false` in production. |
+| `NEXT_PUBLIC_AUTH_COOKIE_ENABLED` | Recommended when cookie auth is enabled | Set to `true` in the frontend build when backend `AUTH_COOKIE_ENABLED=true`; this keeps admin sessions on HttpOnly cookies instead of localStorage bearer tokens. |
 | `BACKEND_INTERNAL_URL` | Yes in Docker | Internal URL used by Next.js rewrites, usually `http://backend:8000`. |
 
 Optional but recommended:
@@ -113,10 +114,13 @@ Optional but recommended:
 | `SMTP_USE_TLS` | Use STARTTLS for non-465 SMTP connections. |
 | `NOTIFICATION_TO_EMAIL` | Operator recipient for new public order and reservation notifications. |
 | `ADMIN_BASE_URL` | Optional admin base URL included in notification emails. |
+| `AUTH_COOKIE_ENABLED` | Optional HttpOnly cookie admin session support. Bearer auth still works for compatibility. |
+| `AUTH_COOKIE_SECURE` | Must be `true` if cookie auth is enabled in production. |
+| `AUTH_COOKIE_SAMESITE` | Use `lax` or `strict` unless a cross-site deployment explicitly requires `none` with secure cookies. |
 
 Order and reservation creation must not depend on email delivery. If notification settings are incomplete or SMTP fails, RestaurantAI logs the issue and keeps the customer request successful.
-| `AUTH_COOKIE_ENABLED` | Optional cookie-auth support. Bearer auth still works. |
-| `AUTH_COOKIE_SECURE` | Must be `true` if cookie auth is enabled in production. |
+
+For production admin sessions, set both backend `AUTH_COOKIE_ENABLED=true` and frontend `NEXT_PUBLIC_AUTH_COOKIE_ENABLED=true` before building the frontend. The backend cookie must be `Secure` behind HTTPS.
 
 ## CORS Configuration
 

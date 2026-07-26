@@ -75,6 +75,22 @@ describe("admin login", () => {
     });
   });
 
+  it("does not store bearer tokens when cookie auth mode is enabled", async () => {
+    vi.stubEnv("NEXT_PUBLIC_AUTH_COOKIE_ENABLED", "true");
+    localStorage.setItem("restaurant_ai_token", "stale-token");
+    requestMock.mockResolvedValue({ access_token: "cookie-mode-token" });
+    const { user } = renderWithUser(<LoginPage />);
+
+    await user.type(screen.getByPlaceholderText("Email"), "owner@example.com");
+    await user.type(screen.getByPlaceholderText("Password"), "owner-password");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+
+    await waitFor(() => {
+      expect(localStorage.getItem("restaurant_ai_token")).toBeNull();
+      expect(routerPushMock).toHaveBeenCalledWith("/admin");
+    });
+  });
+
   it("shows an error state when login fails", async () => {
     requestMock.mockRejectedValue(new Error("Invalid email or password"));
     const { user } = renderWithUser(<LoginPage />);

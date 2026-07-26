@@ -200,6 +200,7 @@ Create `.env` from `.env.example`. Never commit `.env`.
 | `FRONTEND_URL` | Allowed frontend origin |
 | `NEXT_PUBLIC_SITE_URL` | Public frontend URL used for canonical SEO metadata |
 | `NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS` | Shows demo credential helper buttons on the admin login page when `true`; keep unset or `false` in production |
+| `NEXT_PUBLIC_AUTH_COOKIE_ENABLED` | Set to `true` when backend `AUTH_COOKIE_ENABLED=true` so the admin frontend uses HttpOnly cookie sessions instead of localStorage bearer tokens |
 | `BACKEND_INTERNAL_URL` | Backend URL used by the Next.js proxy |
 | `STORAGE_PROVIDER` | Upload storage backend; use `local` for development |
 | `AUTO_MIGRATE_ON_STARTUP` | Local/demo schema compatibility bridge; set to `false` in production and run Alembic explicitly |
@@ -209,7 +210,7 @@ Create `.env` from `.env.example`. Never commit `.env`.
 | `RATE_LIMIT_PUBLIC_PER_MINUTE` | General public API requests allowed per minute per IP |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | Login attempts allowed per minute per IP |
 | `TRUST_PROXY_HEADERS` | Set to `true` only behind a trusted reverse proxy that controls forwarded IP headers |
-| `AUTH_COOKIE_ENABLED` | Enables additive HttpOnly cookie auth support while Bearer auth remains supported |
+| `AUTH_COOKIE_ENABLED` | Enables additive HttpOnly cookie auth support while Bearer auth remains supported; pair with `NEXT_PUBLIC_AUTH_COOKIE_ENABLED=true` in the frontend build |
 | `AUTH_COOKIE_SECURE` | Set to `true` in production when cookie auth is enabled |
 | `AUTH_COOKIE_SAMESITE` | Cookie SameSite mode |
 | `AUTH_COOKIE_MAX_AGE_SECONDS` | Cookie lifetime in seconds |
@@ -311,7 +312,8 @@ docker-compose.yml  local full-stack environment
 - Passwords are stored as bcrypt hashes.
 - Replace all development credentials before deploying.
 - Keep `SEED_DEMO_DATA=false` and `NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS=false` in production.
-- Before a public launch, add HTTP-only cookie sessions, rate limiting, password reset, audit logs, backups, object storage, monitoring, and a formal migration system such as Alembic.
+- Prefer `AUTH_COOKIE_ENABLED=true` with `NEXT_PUBLIC_AUTH_COOKIE_ENABLED=true` for production admin sessions so browser JavaScript does not persist the bearer token.
+- Before a public launch, add password reset, audit logs, backups, object storage, monitoring, and a formal migration system such as Alembic.
 
 ## Team workflow
 

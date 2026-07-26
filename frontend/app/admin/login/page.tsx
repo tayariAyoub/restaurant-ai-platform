@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import request from "@/lib/api";
+import { storeToken } from "@/lib/auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,7 +24,7 @@ export default function LoginPage() {
         method: "POST",
         body: JSON.stringify(Object.fromEntries(form.entries())),
       });
-      localStorage.setItem("restaurant_ai_token", response.access_token);
+      storeToken(response.access_token);
       router.push("/admin");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Login failed");

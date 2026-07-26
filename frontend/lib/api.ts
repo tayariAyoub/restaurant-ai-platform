@@ -4,6 +4,7 @@ export const API_URL = "/api";
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
+    credentials: "include",
     ...options,
     headers: {
       ...(options.body instanceof FormData
@@ -36,7 +37,10 @@ export const adminRequest = <T>(
 ) =>
   request<T>(path, {
     ...options,
-    headers: { Authorization: `Bearer ${token}`, ...options.headers },
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
   });
 
 export default request;

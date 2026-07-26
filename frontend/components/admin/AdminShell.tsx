@@ -15,7 +15,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { adminRequest } from "@/lib/api";
-import { getToken, logout } from "@/lib/auth";
+import { getToken, hasAdminSessionHint, logout } from "@/lib/auth";
 import type { RestaurantOverview, User } from "@/lib/types";
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {
@@ -26,7 +26,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     const token = getToken();
-    if (!token) return router.replace("/admin/login");
+    if (!hasAdminSessionHint()) return router.replace("/admin/login");
     Promise.all([
       adminRequest<User>("/auth/me", token),
       adminRequest<RestaurantOverview[]>("/admin/restaurants-overview", token),
@@ -90,7 +90,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         <div className="absolute bottom-5 left-5 right-5 rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur">
           <p className="truncate text-sm font-medium">{user.name || user.email}</p>
           <p className="mt-1 text-xs text-slate-400">{user.role.replace("_", " ")}</p>
-          <button onClick={logout} className="mt-3 flex items-center gap-2 text-xs text-slate-300 hover:text-white">
+          <button onClick={() => logout()} className="mt-3 flex items-center gap-2 text-xs text-slate-300 hover:text-white">
             <LogOut size={14} /> Sign out
           </button>
         </div>
