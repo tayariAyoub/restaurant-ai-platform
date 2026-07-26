@@ -10,7 +10,7 @@ Verify the documented Docker demo startup path in an isolated Compose project.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`READY_FOR_REVIEW`
 
 ## Problem
 

@@ -20,7 +20,7 @@ from app.core.errors import register_exception_handlers
 from app.core.health import readiness
 from app.core.request_logging import request_logging_middleware
 from app.core.security_headers import security_headers_middleware
-from app.services.migrations import upgrade_existing_database
+from app.services.migrations import stamp_database_head, upgrade_existing_database
 from app.services.seed import seed_demo_data
 
 logger = logging.getLogger("restaurantai.config")
@@ -58,6 +58,7 @@ def prepare_database_for_startup() -> None:
             connection.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(bind=engine)
     upgrade_existing_database()
+    stamp_database_head()
 
 
 def seed_database_for_startup() -> None:

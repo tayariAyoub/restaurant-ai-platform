@@ -1,6 +1,23 @@
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import text
 
+from app.core.config import settings
 from app.core.database import engine
+
+
+def make_alembic_config(database_url: str | None = None) -> Config:
+    backend_dir = Path(__file__).resolve().parents[2]
+    config = Config(str(backend_dir / "alembic.ini"))
+    config.set_main_option("script_location", str(backend_dir / "alembic"))
+    config.set_main_option("sqlalchemy.url", database_url or settings.database_url)
+    return config
+
+
+def stamp_database_head() -> None:
+    command.stamp(make_alembic_config(), "head")
 
 
 def upgrade_existing_database() -> None:

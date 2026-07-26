@@ -1,8 +1,8 @@
 # Implementation Report
 
-Task: RAI-011 - Restore frontend lint quality gate
+Task: RAI-012 - Verify Docker demo startup smoke
 
-Branch: `autonomous/rai-011-frontend-lint-gate`
+Branch: `autonomous/rai-012-docker-demo-startup-smoke`
 
 Engineer: Codex
 
@@ -12,179 +12,195 @@ Date: 2026-07-26
 
 ## Summary
 
-Restored a real frontend lint gate for the Next.js 16 frontend. The old command, `next lint`, failed before checking source because the project is on Next.js 16.2.9 and ESLint was not installed or configured. The repaired gate now runs ESLint directly through `pnpm.cmd lint`.
+Verified the documented local Docker demo path with an isolated throwaway Compose project named `restaurantai-rai012-smoke`. The first smoke proved the stack could build and start, but `/health/ready` returned `status: warning` because the local startup schema bridge created tables without creating or stamping the Alembic version table.
 
-## Root Cause
-
-- `frontend/package.json` used `"lint": "next lint"`.
-- Installed Next.js version: `16.2.9`.
-- ESLint was not installed before this task.
-- `eslint-config-next` was not installed before this task.
-- No `.eslintrc`, `eslint.config.*`, or `.eslintignore` existed.
-- CI ran frontend tests and build, but did not run lint.
-- RAI-010 recorded `pnpm.cmd lint` failing with `Invalid project directory provided, no such directory: ...\frontend\lint`.
+Implemented a narrow backend startup fix: when `AUTO_MIGRATE_ON_STARTUP=true` is explicitly enabled in a non-production environment, the legacy local schema bridge now stamps the database to the current Alembic head after `create_all` and the legacy upgrade helper succeed. Production remains protected because the startup schema bridge is still skipped and rejected by config validation in production.
 
 ## Files Changed
 
-- `.github/workflows/ci.yml`
+- `ai-cto/CURRENT_TASK.md`
 - `ai-cto/IMPLEMENTATION_REPORT.md`
 - `ai-cto/RUN_STATE.json`
-- `frontend/eslint.config.mjs`
-- `frontend/package.json`
-- `frontend/pnpm-lock.yaml`
-- `frontend/pnpm-workspace.yaml`
-- `frontend/postcss.config.mjs`
-- `frontend/app/admin/dashboard/page.tsx`
-- `frontend/app/admin/login/page.tsx`
-- `frontend/app/contact/page.tsx`
-- `frontend/components/admin/AiControlPanel.tsx`
-- `frontend/components/admin/MenuBuilder.tsx`
-- `frontend/components/admin/RestaurantEditor.tsx`
-- `frontend/components/blocks/hero/HeroBlock.tsx`
-- `frontend/components/engine/PageRenderer.tsx`
-- `frontend/components/public/restaurant/MenuShowcase.tsx`
-- `frontend/components/public/restaurant/RestaurantHero.tsx`
-- `frontend/components/public/restaurant/TrustAndStory.tsx`
-- `frontend/components/public/restaurant/WiseAyoTheme.tsx`
+- `backend/app/main.py`
+- `backend/app/services/migrations.py`
+- `backend/tests/test_reliability.py`
 
-## Package And Config Changes
+## Docker Smoke Evidence
 
-- Added `eslint@9.39.5`.
-- Added `eslint-config-next@16.2.9`, matching the installed Next.js version.
-- Changed `frontend/package.json` lint script from `next lint` to `eslint .`.
-- Added `frontend/eslint.config.mjs` using:
-  - `eslint-config-next/core-web-vitals`;
-  - `eslint-config-next/typescript`;
-  - Vitest globals for `*.test.ts` and `*.test.tsx`;
-  - generated-artifact ignores only.
-- Added `pnpm run lint` to frontend CI before tests/build.
-- Set `frontend/pnpm-workspace.yaml` to keep `sharp` build approval and explicitly disallow the optional `unrs-resolver` build script.
-
-## Lint Coverage
-
-The command is:
-
-```powershell
-cd frontend
-pnpm.cmd lint
-```
-
-It runs:
+Project name:
 
 ```text
-eslint .
+restaurantai-rai012-smoke
 ```
 
-Meaningful source coverage remains in place for:
-
-- `app`;
-- `components`;
-- `lib`;
-- test files;
-- frontend config files.
-
-Ignored paths are limited to generated/cache/build artifacts:
-
-- `.next/**`;
-- `build/**`;
-- `coverage/**`;
-- `out/**`;
-- `next-env.d.ts`.
-
-No application source directory was removed from lint coverage.
-
-## Lint Findings And Fixes
-
-Initial repaired lint run found `35 errors` and `55 warnings`.
-
-Blocking fixes applied:
-
-- converted JSX text apostrophes/quotes to entities for `react/no-unescaped-entities`;
-- switched dynamic block rendering helpers to `createElement` for `react-hooks/static-components`;
-- moved two effect-called loader declarations before their effects for React hook analysis;
-- changed anonymous default exports in frontend config files to named `config` constants.
-
-The React compiler-style `react-hooks/set-state-in-effect` rule was kept visible but downgraded from error to warning. Reason: the current application has established client-side data loading and local browser state hydration patterns in effects. Treating this rule as a hard error during first lint adoption would force broad product refactors unrelated to restoring the release gate. It is not hidden; it remains visible in local and CI lint output.
-
-Final lint result:
-
-- `0 errors`;
-- `71 warnings`.
-
-Final warning breakdown:
-
-- `27` warnings: `@next/next/no-img-element`;
-- `23` warnings: `@typescript-eslint/no-unused-vars`;
-- `18` warnings: `react-hooks/set-state-in-effect`;
-- `3` warnings: `react-hooks/exhaustive-deps`.
-
-Deferred warning rationale:
-
-- image optimization warnings require a deliberate public-theme image strategy and may affect layout/performance behavior;
-- unused variables are mostly low-risk cleanup but span existing demo/theme/admin code;
-- set-state-in-effect warnings need careful UI/data-loading refactors;
-- exhaustive-deps warnings should be fixed with focused component-level tests, not in a lint tooling task.
-
-## Validation
-
-Install and peer checks:
+Docker versions:
 
 ```powershell
-cd frontend
-pnpm.cmd install --frozen-lockfile
-pnpm.cmd peers check
-pnpm.cmd exec next --version
-pnpm.cmd exec eslint --version
-pnpm.cmd list eslint eslint-config-next --depth 0
+docker --version
+docker compose version
 ```
 
 Results:
 
-- install passed;
-- peer check passed with no issues;
-- Next.js: `v16.2.9`;
-- ESLint: `v9.39.5`;
-- `eslint-config-next`: `16.2.9`.
+- Docker: `Docker version 29.5.3, build d1c06ef`
+- Docker Compose: `Docker Compose version v5.1.4`
 
-Frontend lint:
+Rendered Compose config:
 
 ```powershell
-cd frontend
-pnpm.cmd lint
+docker compose --project-name restaurantai-rai012-smoke --env-file .env.example config
 ```
 
-Result: passed, `0 errors`, `71 warnings`.
+Relevant config evidence:
 
-Frontend tests:
+- `SEED_DEMO_DATA: "true"`
+- `AUTO_MIGRATE_ON_STARTUP: "true"`
+- `NEXT_PUBLIC_SHOW_DEMO_CREDENTIALS: "true"`
+- `BACKEND_INTERNAL_URL: http://backend:8000`
+- isolated volumes: `restaurantai-rai012-smoke_postgres_data`, `restaurantai-rai012-smoke_uploads`
+
+Build and startup:
 
 ```powershell
-cd frontend
-pnpm.cmd test
+docker compose --project-name restaurantai-rai012-smoke --env-file .env.example up --build -d
 ```
 
-Result: passed, `27 files`, `156 tests`.
+Result: passed. Compose built the backend and frontend images, created isolated smoke volumes, started `db`, `backend`, and `frontend`, and the database container became healthy.
 
-TypeScript:
+Container status:
+
+- `restaurantai-rai012-smoke-db-1`: running and healthy
+- `restaurantai-rai012-smoke-backend-1`: running on port `8000`
+- `restaurantai-rai012-smoke-frontend-1`: running on port `3000`
+
+Backend health:
 
 ```powershell
-cd frontend
-pnpm.cmd exec tsc --noEmit
+Invoke-RestMethod http://localhost:8000/health
 ```
 
-Result: passed.
+Result:
 
-Production build:
+```json
+{"status":"ok"}
+```
+
+Backend readiness after the fix:
 
 ```powershell
-cd frontend
-pnpm.cmd build
+Invoke-RestMethod http://localhost:8000/health/ready
 ```
 
-Result: passed. Next.js generated `16/16` static pages.
+Result:
 
-Backend tests:
+```json
+{
+  "status": "ok",
+  "checks": {
+    "database": {
+      "status": "ok"
+    },
+    "migrations": {
+      "status": "ok",
+      "current_revision": "20260629_0002",
+      "expected_revision": "20260629_0002"
+    }
+  }
+}
+```
 
-Not run. RAI-011 changed frontend tooling, frontend source, and CI only; no backend or shared backend operational files changed.
+Backend log evidence:
+
+- startup emitted the expected local/demo warnings for demo secrets and missing OpenAI key;
+- Alembic logged `Running stamp_revision  -> 20260629_0002`;
+- application startup completed;
+- `/health`, `/health/ready`, `/api/restaurants/bella-napoli`, and `/api/auth/login` returned HTTP `200`.
+
+Public restaurant API:
+
+```powershell
+Invoke-RestMethod http://localhost:8000/api/restaurants/bella-napoli
+```
+
+Result: passed. Returned `name=Bella Napoli`, `slug=bella-napoli`, and `categories=3`.
+
+Frontend restaurant route:
+
+```powershell
+curl.exe -i http://localhost:3000/restaurants/bella-napoli --max-time 20
+```
+
+Result: passed. Returned `HTTP/1.1 200 OK` and rendered seeded Bella Napoli data in the response.
+
+Admin demo login:
+
+```powershell
+Invoke-RestMethod http://localhost:8000/api/auth/login -Method Post -ContentType "application/json" -Body '{"email":"admin@restaurantai.com","password":"admin12345"}'
+```
+
+Result: passed. Returned `token_type=bearer` and a non-empty access token.
+
+Cleanup:
+
+```powershell
+docker compose --project-name restaurantai-rai012-smoke --env-file .env.example down -v
+docker ps --filter "name=restaurantai-rai012-smoke"
+docker volume ls
+```
+
+Result: passed. The smoke containers, network, and smoke volumes were removed. Existing default volumes remained present and untouched:
+
+- `restaurant-ai-platform_postgres_data`
+- `restaurant-ai-platform_uploads`
+
+## Backend Change
+
+`backend/app/services/migrations.py` now exposes:
+
+- `make_alembic_config(...)`
+- `stamp_database_head()`
+
+`backend/app/main.py` calls `stamp_database_head()` only after the explicit local/demo startup schema bridge runs successfully:
+
+1. optional PostgreSQL `vector` extension creation;
+2. `Base.metadata.create_all(bind=engine)`;
+3. `upgrade_existing_database()`;
+4. `stamp_database_head()`.
+
+The disabled and production startup paths still return before schema mutation or stamping.
+
+## Tests Updated
+
+`backend/tests/test_reliability.py` now proves:
+
+- disabled legacy startup does not create schema, run the legacy bridge, or stamp Alembic;
+- production does not create schema, run the legacy bridge, or stamp Alembic even if the flag is true;
+- local opt-in startup creates schema, runs the legacy bridge, and stamps Alembic;
+- PostgreSQL local opt-in still creates the `vector` extension and stamps Alembic.
+
+## Validation
+
+Focused backend reliability and migration tests:
+
+```powershell
+cd backend
+python -m pytest tests/test_reliability.py tests/test_alembic_migrations.py
+```
+
+Result: passed, `13 passed`, `123 warnings`.
+
+Full backend suite:
+
+```powershell
+cd backend
+python -m pytest
+```
+
+Result: passed, `199 passed`, `933 warnings`.
+
+Frontend tests/build:
+
+Not run as standalone commands. RAI-012 changed backend startup/migration behavior and CTO evidence files only. The Docker smoke did verify the production-built frontend container and the public `/restaurants/bella-napoli` route.
 
 Final housekeeping:
 
@@ -193,15 +209,16 @@ git diff --check
 python -m json.tool ai-cto/RUN_STATE.json
 ```
 
-Result: passed before commit.
+Result: passed.
 
 ## Risks And Notes
 
-- Lint now works and is enforced in CI, but warnings remain intentionally visible.
-- The gate currently fails on ESLint errors, not warnings.
-- The warning backlog should be handled in future targeted tasks, not by broad formatting or blanket suppressions.
+- The Alembic stamp is intentionally limited to the explicit non-production legacy startup path. It does not authorize or enable production startup migrations.
+- Stamping a local demo database records that the local bridge has prepared the schema baseline; it is not a replacement for production Alembic migrations.
+- Docker Desktop had to be started locally before the smoke could run.
+- No default Compose volumes were removed or modified by the smoke.
 - No founder-only action was performed.
 
 ## Implementation Commit
 
-This report is included in the implementation commit titled `Restore frontend lint gate`; the final hash is recorded in the CTO review and final run report.
+This report is included in the implementation commit for RAI-012. The final commit hash will be recorded after commit and CTO review.
