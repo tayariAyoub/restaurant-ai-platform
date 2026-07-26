@@ -1,0 +1,43 @@
+{
+  "state": "NEEDS_CTO_PLAN",
+  "allowed_states": [
+    "NEEDS_CTO_PLAN",
+    "READY_FOR_ENGINEERING",
+    "ENGINEERING",
+    "READY_FOR_REVIEW",
+    "REJECTED",
+    "APPROVED",
+    "BLOCKED"
+  ],
+  "cycle": {
+    "number": 0,
+    "attempt": 0,
+    "max_attempts": 3,
+    "current_task": null,
+    "task_branch": null
+  },
+  "roles": {
+    "founder": "Ayoub",
+    "cto": "ChatGPT",
+    "engineer": "Codex"
+  },
+  "approval": {
+    "codex_can_approve_own_work": false,
+    "founder_approval_required_for": [
+      "merge_to_main",
+      "production_deployment",
+      "payments_and_billing",
+      "pricing",
+      "domains_and_dns",
+      "destructive_database_operations",
+      "legal_documents",
+      "customer_communication",
+      "major_business_model_changes"
+    ]
+  },
+  "last_repository_inspection": {
+    "date": "2026-07-26",
+    "branch": "ai-production-saas-upgrade",
+    "commit": "bcaf664199c7f0e97d2879dc78b93cd6e3e7330a"
+  }
+}
