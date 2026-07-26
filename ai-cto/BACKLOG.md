@@ -15,9 +15,9 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
    - Value: proves real restaurant media survives production hosting and is browser-accessible.
    - Status: requires founder/operator infrastructure and credentials before autonomous verification can run.
 
-3. Add a stricter production Content Security Policy.
-   - Evidence: `docs/PRODUCTION_READINESS.md` says strict Content Security Policy is not implemented yet.
-   - Value: improves browser-side production security before public pilots.
+3. Perform an integrated pilot readiness re-audit after RAI-017.
+   - Evidence: RAI-017 closes the CSP blocker, while legal/operator approval and real S3/CDN verification still remain unresolved.
+   - Value: gives Ayoub an updated, repository-backed go/no-go verdict before deciding whether the next autonomous task should continue technical hardening or wait for founder-only inputs.
 
 4. Reduce visible lint warning backlog with targeted component tasks.
    - Evidence: RAI-011 restored lint with `0 errors` and `71 warnings`, mostly image optimization, unused variables, set-state-in-effect, and exhaustive-deps.
@@ -98,6 +98,9 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - RAI-016: Add dialect-aware Alembic drift verification for pgvector.
   - Completed on branch `autonomous/rai-016-pgvector-migration-drift`.
   - Evidence: Alembic type comparison now suppresses only the intentional non-PostgreSQL `knowledge_chunks.embedding` pgvector fallback mismatch; `tests/test_alembic_migrations.py` runs `command.check` after a fresh SQLite upgrade and passes.
+- RAI-017: Add a production Content Security Policy for the Next.js frontend.
+  - Completed on branch `autonomous/rai-017-production-csp`.
+  - Evidence: production Next.js responses now include a CSP header; CSP source construction is unit-tested; Playwright verifies public/admin pages run under CSP without console violations; configured extra sources must be explicit HTTPS origins and cannot use wildcards or production `unsafe-eval`.
 
 ## Later
 

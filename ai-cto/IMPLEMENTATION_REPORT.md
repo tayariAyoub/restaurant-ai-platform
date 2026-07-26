@@ -4,7 +4,7 @@ Task: `RAI-017` - Add a production Content Security Policy for the Next.js front
 
 Branch: `autonomous/rai-017-production-csp`.
 
-Implementation status: `READY_FOR_REVIEW`.
+Implementation status: `APPROVED`.
 
 ## Summary
 

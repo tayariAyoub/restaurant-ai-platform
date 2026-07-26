@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-016-pgvector-migration-drift`.
+Branch inspected: `autonomous/rai-017-production-csp`.
 
-Latest implementation commit inspected: `3973f55` - `Add pgvector-aware migration drift check`.
+Latest implementation commit inspected: `2c193cb` - `Clarify CSP source environment guidance`.
 
 Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
@@ -63,13 +63,13 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 - Frontend has tests covering public restaurant pages, production demo fallback, login, cookie-aware auth helpers, admin API request headers/credentials, AdminShell cookie gating, RestaurantSite, Wise & Ayo reservations, ChatWidget, admin components, visual builder, menu builder, theme engine, and schema/theme utilities.
 - RAI-011 restores a real frontend lint gate:
   - `pnpm.cmd lint`: passed with `0 errors`, `71 warnings`.
-  - `pnpm.cmd test`: passed, `27 files`, `156 tests`.
+- `pnpm.cmd test`: passed, `28 files`, `163 tests`.
   - `pnpm.cmd exec tsc --noEmit`: passed.
   - `pnpm.cmd build`: passed.
 - CI now runs `pnpm run lint` before frontend tests/build.
 - RAI-014 adds browser E2E smoke coverage:
-  - `pnpm.cmd e2e`: passed, `6` Chromium tests;
-  - coverage includes Bella Napoli public route/menu navigation, legal routes, mobile quick actions, admin login rendering, login error display, and mocked dashboard empty state;
+- `pnpm.cmd e2e`: passed, `9` Chromium tests;
+  - coverage includes Bella Napoli public route/menu navigation, legal routes, mobile quick actions, admin login rendering, login error display, mocked dashboard empty state, and production CSP header checks on public/admin pages;
   - CI installs Playwright Chromium and runs `pnpm run e2e` after frontend build.
 
 ## Production Readiness Evidence
@@ -85,7 +85,8 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
   - the public Bella Napoli API, frontend restaurant page, and demo admin login worked;
   - throwaway smoke containers, network, and volumes were removed, while default local volumes stayed untouched.
 - The explicit local/demo startup schema bridge now stamps the Alembic head after schema preparation succeeds so local Docker readiness reports the real migration baseline.
-- Strict Content Security Policy is explicitly not implemented yet.
+- RAI-017 adds a production frontend Content Security Policy through Next.js headers, with explicit current image/font/style origins, same-origin browser API calls, HTTPS-only configurable extra origins, no wildcard sources, and no production `unsafe-eval`.
+- The CSP still allows inline scripts and styles because the current Next.js/static output, JSON-LD snippets, React style attributes, and theme style tags rely on inline execution. This is documented as future CSP debt rather than treated as fully strict nonce-based CSP.
 - Production still rejects `STORAGE_PROVIDER=local`; configured `STORAGE_PROVIDER=s3` is now allowed when required S3 settings are present.
 - RAI-016 adds a dialect-aware Alembic comparator and migration test so local SQLite `alembic check` no longer reports the intentional `knowledge_chunks.embedding` pgvector/JSON fallback as drift, while normal type comparison remains active elsewhere.
 
@@ -93,6 +94,7 @@ Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
 - Legal pages are placeholders and must be operator-reviewed before any public real-restaurant launch.
 - Durable upload storage code exists, but a real production bucket/CDN/public-base configuration, credentials/runtime identity, CORS, backups, lifecycle rules, and live upload verification are still operator responsibilities before real hosted upload use.
+- Production CSP is implemented, but inline script/style allowances remain a known security debt until a future nonce-based architecture task is justified.
 - Lint now passes, but warnings remain for image optimization, unused variables, set-state-in-effect, and exhaustive dependencies.
 - Cookie-auth admin mutations now have backend Origin/Referer enforcement, but this is not a full synchronizer-token CSRF system and deployments must preserve those headers.
 - Bearer/localStorage admin auth remains available by default for local development and compatibility.

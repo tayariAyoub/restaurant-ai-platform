@@ -10,7 +10,7 @@ Add a production Content Security Policy for the Next.js frontend.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`APPROVED`
 
 ## Problem
 

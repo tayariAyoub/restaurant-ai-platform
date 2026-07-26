@@ -338,3 +338,26 @@ Consequences:
 - Real PostgreSQL-backed drift verification and migration rehearsal remain future work when pilot infrastructure exists.
 - Product readiness remains `NOT_READY_FOR_PILOT` because legal/operator approval and real S3/infrastructure verification still require founder/operator inputs.
 - The next safe autonomous blocker should be strict production CSP unless Ayoub provides legal/S3 inputs.
+
+## 2026-07-26 - Add Production Frontend Content Security Policy
+
+Decision: Approve RAI-017 on `autonomous/rai-017-production-csp`.
+
+Reasoning:
+
+- RAI-010 identified missing strict browser CSP as a remaining production-launch hardening gap.
+- The Next.js frontend now sets a production `Content-Security-Policy` header through `next.config.ts`.
+- CSP construction is isolated in `frontend/lib/csp.ts` and covered by unit tests.
+- The policy avoids wildcard sources and production `unsafe-eval`.
+- Configured extra source variables accept only explicit HTTPS origins and reject wildcards, HTTP origins, invalid origins, `unsafe-eval`, and configured inline allowances.
+- Playwright verifies public and admin pages receive the CSP header and run without CSP console violations in the production standalone smoke.
+
+Consequences:
+
+- Browser-side production hardening is materially better before public restaurant traffic.
+- Current demo image and Wise & Ayo Google Fonts origins are explicitly allowed.
+- S3/CDN image and media origins must be configured through `CSP_IMAGE_SRC` and `CSP_MEDIA_SRC` before real production uploads are browser-rendered from an external asset host.
+- `unsafe-inline` remains for scripts and styles because the current Next.js/static output, JSON-LD scripts, React style attributes, and theme style tags rely on inline execution.
+- A nonce-based CSP remains a future architecture task, not part of RAI-017.
+- Product readiness remains `NOT_READY_FOR_PILOT` because legal/operator approval and real S3/CDN infrastructure verification still require founder/operator inputs and a fresh pilot readiness re-audit.
+- The next autonomous task should be RAI-018, an integrated pilot readiness re-audit.
