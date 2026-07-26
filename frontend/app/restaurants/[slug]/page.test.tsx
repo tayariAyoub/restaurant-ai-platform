@@ -88,8 +88,10 @@ describe("restaurant public page runtime fallback", () => {
     expect(screen.getByText("Request failed (404)")).toBeVisible();
   });
 
-  it("renders mock Bella Napoli in production when no backend URL is configured", async () => {
+  it("does not render mock Bella Napoli in production by default when no backend URL is configured", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    fetchMock.mockRejectedValueOnce(new Error("fetch failed"));
+    getRestaurantBySlugMock.mockRejectedValueOnce(new Error("Restaurant could not be loaded."));
 
     const page = await RestaurantWebsite({
       params: Promise.resolve({ slug: "bella-napoli" }),
@@ -97,13 +99,18 @@ describe("restaurant public page runtime fallback", () => {
 
     renderWithUser(page);
 
-    expect(screen.getAllByRole("heading", { name: "Bella Napoli" }).length).toBeGreaterThan(0);
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(getRestaurantBySlugMock).not.toHaveBeenCalled();
+    expect(await screen.findByRole("heading", { name: "Restaurant not found" })).toBeVisible();
+    expect(screen.getByText("Restaurant could not be loaded.")).toBeVisible();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8000/api/restaurants/bella-napoli",
+      { cache: "no-store" },
+    );
+    expect(getRestaurantBySlugMock).toHaveBeenCalledWith("bella-napoli");
   });
 
-  it("renders mock Wise & Ayo in production when no backend URL is configured", async () => {
+  it("renders mock Wise & Ayo in production only when demo fallback is explicitly enabled", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_DEMO_FALLBACK", "true");
 
     const page = await RestaurantWebsite({
       params: Promise.resolve({ slug: "wise-and-ayo" }),

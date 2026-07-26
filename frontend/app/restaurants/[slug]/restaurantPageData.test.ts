@@ -87,8 +87,23 @@ describe("public restaurant data loading", () => {
     expect(console.warn).not.toHaveBeenCalled();
   });
 
-  it("uses Bella Napoli demo fallback in production when no backend URL is configured", async () => {
+  it("does not use demo fallback in production by default when no backend URL is configured", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    fetchMock.mockRejectedValueOnce(new Error("fetch failed"));
+
+    const restaurant = await fetchPublicRestaurant("bella-napoli");
+
+    expect(restaurant).toBeNull();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8000/api/restaurants/bella-napoli",
+      { cache: "no-store" },
+    );
+    expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("uses Bella Napoli demo fallback in production only when explicitly enabled", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_DEMO_FALLBACK", "true");
 
     const restaurant = await fetchPublicRestaurant("bella-napoli");
 
@@ -98,8 +113,9 @@ describe("public restaurant data loading", () => {
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("no backend URL configured"));
   });
 
-  it("uses Wise & Ayo demo fallback in production when no backend URL is configured", async () => {
+  it("uses Wise & Ayo demo fallback in production only when explicitly enabled", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_DEMO_FALLBACK", "true");
 
     const restaurant = await fetchPublicRestaurant("wise-and-ayo");
 

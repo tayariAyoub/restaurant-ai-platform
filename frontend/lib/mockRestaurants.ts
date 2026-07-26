@@ -443,7 +443,7 @@ function isDemoFallbackAllowed(slug: string) {
     return true;
   }
 
-  return !process.env.BACKEND_INTERNAL_URL?.trim();
+  return false;
 }
 
 function wiseAyoItem(id: number, categoryId: number, name: string, description: string, tags: string) {

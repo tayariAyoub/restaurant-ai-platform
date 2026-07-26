@@ -1,64 +1,71 @@
 # Implementation Report
 
-Task: RAI-009 - Add critical backend smoke coverage for first-demo customer and owner flows
-Branch: autonomous/rai-009-demo-smoke-coverage
+Task: RAI-010 - Integrated release-readiness audit
+
+Branch: `autonomous/rai-010-release-readiness-audit`
+
 Engineer: Codex
+
 Attempt: 1
+
 Date: 2026-07-26
 
 ## Summary
 
-Added a backend route-level smoke test that exercises the first-demo customer-to-owner path through mounted FastAPI routers:
+Completed the integrated release-readiness audit requested by the CTO plan and created `ai-cto/RELEASE_READINESS_AUDIT.md`.
 
-1. Owner logs in through `/api/auth/login`.
-2. Owner session is verified through `/api/auth/me`.
-3. Public restaurant data loads through `/api/restaurants/smoke-bistro`.
-4. Guest creates a reservation through `/api/restaurants/smoke-bistro/reservations`.
-5. Guest creates a pickup order through `/api/restaurants/smoke-bistro/orders`.
-6. Guest tracks the order through `/api/restaurants/smoke-bistro/orders/{public_id}`.
-7. Owner dashboard, restaurant overview, orders, and reservations endpoints show the public submissions.
+Final product verdict: `NOT_READY_FOR_PILOT`.
 
-This is test coverage only. No runtime product behavior, route paths, schemas, database models, migrations, frontend UI, pricing, legal documents, deployment settings, secrets, or customer communication changed.
+The audit found that the backend core flows and tests are strong, but the product cannot honestly be called pilot-ready because the configured frontend lint gate fails and several launch blockers remain: durable production upload storage is not implemented, legal/operator pages are placeholders, and the Docker local demo startup path needed documentation correction plus live isolated startup verification.
+
+Two small high-risk fixes were implemented because they were isolated, testable, non-destructive, and did not require founder approval:
+
+1. Production public pages no longer silently serve local mock restaurant data by default when no backend URL is configured.
+2. Frontend TypeScript validation now accepts the page renderer test fixture by preserving literal setting types.
 
 ## Files Changed
 
-- `backend/tests/test_demo_smoke.py`
+- `README.md`
 - `ai-cto/IMPLEMENTATION_REPORT.md`
+- `ai-cto/RELEASE_READINESS_AUDIT.md`
 - `ai-cto/RUN_STATE.json`
+- `frontend/app/restaurants/[slug]/page.test.tsx`
+- `frontend/app/restaurants/[slug]/restaurantPageData.test.ts`
+- `frontend/components/engine/PageRenderer.test.tsx`
+- `frontend/lib/mockRestaurants.ts`
 
-## Smoke Path Covered
+## Audit Scope Covered
 
-- `POST /api/auth/login`
-- `GET /api/auth/me`
-- `GET /api/restaurants/{slug}`
-- `POST /api/restaurants/{slug}/reservations`
-- `POST /api/restaurants/{slug}/orders`
-- `GET /api/restaurants/{slug}/orders/{public_id}`
-- `GET /api/admin/dashboard`
-- `GET /api/admin/restaurants-overview`
-- `GET /api/admin/restaurants/{id}/orders`
-- `GET /api/admin/restaurants/{id}/reservations`
+- repository and branch state;
+- backend auth, CSRF, security hardening, tenant safety, storage, migrations, startup safeguards, notifications, and smoke tests;
+- frontend public restaurant routes, production demo fallback behavior, admin/login surface, route/component tests, TypeScript, lint, and production build;
+- Docker Compose rendered configuration;
+- legal placeholder pages and German-market pilot implications;
+- customer flows: public restaurant page, menu, reservation/contact, pickup order, and order tracking;
+- owner flows: login, dashboard, restaurant visibility, orders, reservations, notification health, and admin workflow coverage.
 
-## Test Design
+## Small Fixes Implemented
 
-- Uses the real `auth`, `public`, and `admin` routers mounted under `/api`.
-- Uses an in-memory SQLite database with one owner, one published restaurant, one theme, one menu category, and one available menu item.
-- Uses the real login/token/auth dependency path.
-- Mocks notification calls so no email/SMTP dependency is needed.
-- Avoids browser E2E tooling or new dependencies, matching the scoped CTO task.
+### Production Demo Fallback
 
-## Validation
+Changed `frontend/lib/mockRestaurants.ts` so production demo fallback is disabled by default. Production now requires explicit `NEXT_PUBLIC_DEMO_FALLBACK=true` before mock restaurant data can render without a backend.
 
-Focused backend smoke test:
+Updated tests in:
 
-```powershell
-cd backend
-python -m pytest tests/test_demo_smoke.py -q
-```
+- `frontend/app/restaurants/[slug]/restaurantPageData.test.ts`
+- `frontend/app/restaurants/[slug]/page.test.tsx`
 
-Result: passed, `1 passed`.
+### Frontend TypeScript Fixture
 
-Full backend test suite:
+Changed `frontend/components/engine/PageRenderer.test.tsx` so `baseSettings` is treated as literal settings with `as const`. This fixes the standalone TypeScript validation failure without weakening product code or tests.
+
+### Docker Demo Documentation
+
+Corrected `README.md` so the local Docker demo quickstart tells users to copy `.env.example` to `.env`. The previous text claimed raw Docker Compose defaults were enough for demo seed data, but rendered Compose config showed `SEED_DEMO_DATA=false` and `AUTO_MIGRATE_ON_STARTUP=false`.
+
+## Validation Evidence
+
+Backend:
 
 ```powershell
 cd backend
@@ -67,22 +74,83 @@ python -m pytest
 
 Result: passed, `199 passed`.
 
-Frontend validation:
+Focused backend suites:
 
-Not run. No frontend files changed.
+```powershell
+python -m pytest tests/test_alembic_migrations.py -q
+python -m pytest tests/test_auth_cookies.py tests/test_security_hardening.py tests/test_csrf_protection.py -q
+python -m pytest tests/test_tenant_safety.py -q
+python -m pytest tests/test_storage.py tests/test_config_validation.py -q
+python -m pytest tests/test_admin_console.py tests/test_demo_smoke.py -q
+```
 
-Whitespace and JSON validation:
+Result: all passed.
+
+Frontend:
+
+```powershell
+cd frontend
+pnpm.cmd test
+pnpm.cmd exec tsc --noEmit
+pnpm.cmd build
+```
+
+Result: passed. Latest full frontend test run passed `27 files`, `156 tests`.
+
+Frontend lint:
+
+```powershell
+pnpm.cmd lint
+```
+
+Result: failed. The configured script invokes `next lint`, which is not valid with the installed Next.js version in this repository state.
+
+Docker/local configuration:
+
+```powershell
+docker --version
+docker compose version
+docker compose config
+```
+
+Result: available/passed. Live `docker compose up` was intentionally not run during this audit to avoid mutating local Docker volumes.
+
+Alembic:
+
+- Repository Alembic tests passed.
+- Manual temporary SQLite `python -m alembic upgrade head` succeeded with required settings.
+- Manual `python -m alembic check` reported a SQLite vector-column type diff; this is recorded as a medium migration-confidence finding.
+
+Final housekeeping:
 
 ```powershell
 git diff --check
 python -m json.tool ai-cto/RUN_STATE.json
 ```
 
-Result: passed.
+Result: passed before commit.
 
-## Risks And Notes
+## Product Verdict
 
-- This is route-level smoke coverage, not browser E2E coverage of the Next.js UI.
-- Future Playwright/Cypress coverage remains a separate tooling decision.
-- The new test intentionally keeps fixture data small to reduce brittleness.
-- No founder-only action was performed.
+`NOT_READY_FOR_PILOT`
+
+The product is suitable for a controlled internal demo after manual environment checks, but not ready for a real paying restaurant pilot yet.
+
+## Blocker Counts
+
+- Critical: 0
+- High unresolved blockers: 4
+- High fixed during RAI-010: 2
+- Medium conditions: 6
+- Low improvements: 1
+
+## Founder-Only Actions
+
+No founder-only action was performed:
+
+- no merge into `main`;
+- no production deployment;
+- no pricing, billing, DNS, domain, legal-document, or customer-communication change;
+- no destructive database operation;
+- no secret exposure;
+- no force-push.

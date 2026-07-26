@@ -10,7 +10,7 @@ Integrated release-readiness audit for a controlled first restaurant pilot.
 
 ## State
 
-`READY_FOR_ENGINEERING`
+`READY_FOR_REVIEW`
 
 ## Audit Objective
 

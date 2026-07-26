@@ -10,7 +10,7 @@ const baseSettings = {
   visibility: "visible",
   background: "dark-warm",
   animation: "fade-up",
-};
+} as const;
 
 const baseAi = {
   editable: true,

@@ -46,19 +46,15 @@ Requirements:
 - Git
 - Docker Desktop with the Docker engine running
 
-1. Open the project folder:
+1. Open the project folder and create the local demo environment file:
 
 ```powershell
 cd restaurant-ai-platform
-```
-
-The Docker setup includes local demo values for the database and demo users. You do not need to create a `.env` file just to run the demo.
-
-Optional: if you want to edit the demo values, copy `.env.example` to `.env`:
-
-```powershell
 Copy-Item .env.example .env
 ```
+
+The example environment file intentionally enables local demo seed data and the local startup migration bridge.
+The raw Docker Compose fallback values are safer by default, but they do not seed demo data or auto-create the schema.
 
 2. Start RestaurantAI:
 
