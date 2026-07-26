@@ -2,9 +2,9 @@
 
 Last inspected: 2026-07-26.
 
-Branch inspected: `autonomous/rai-014-browser-e2e-smoke`.
+Branch inspected: `autonomous-integration`.
 
-Latest implementation commit inspected: `a996d77` - `Add browser E2E smoke coverage`.
+Latest approved integration commit inspected: `56d20eb` - `Approve browser E2E smoke coverage`.
 
 Current product readiness verdict: `NOT_READY_FOR_PILOT`.
 
