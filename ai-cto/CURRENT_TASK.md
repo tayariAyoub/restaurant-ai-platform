@@ -2,91 +2,99 @@
 
 ## Task ID
 
-`RAI-017`
+`RAI-018`
 
 ## Title
 
-Add a production Content Security Policy for the Next.js frontend.
+Perform an integrated pilot readiness re-audit after production CSP.
 
 ## State
 
-`APPROVED`
+`READY_FOR_ENGINEERING`
 
 ## Problem
 
-RestaurantAI has backend security headers, but the public/admin Next.js frontend does not currently set a production Content Security Policy. RAI-010 records this as a remaining production browser-hardening gap before broader public launch.
+RAI-017 closed the missing production frontend CSP gap. The project now needs a fresh repository-backed pilot readiness verdict that reflects the current autonomous integration state after RAI-001 through RAI-017.
 
-The policy must improve browser-side protection without breaking the built Next.js app, hiding violations, or pretending that unsafe inline allowances are fully strict when the current static/frontend architecture still needs them.
+The audit must be honest about what is now stronger, what remains blocked by founder/operator action, and whether any critical/high autonomous technical blocker remains before a controlled first restaurant demo or pilot.
 
 ## Repository Evidence
 
-- `ai-cto/RELEASE_READINESS_AUDIT.md` records `RAI010-MEDIUM-005 - Strict browser Content Security Policy is not implemented`.
-- `docs/PRODUCTION_READINESS.md` says no strict CSP is added yet while backend security headers are documented.
-- `backend/app/core/security_headers.py` adds API security headers and production HSTS, but does not protect frontend document responses.
-- `frontend/next.config.ts` currently configures standalone output and `/api` plus `/uploads` rewrites, but no `headers()` CSP.
-- `frontend/package.json` uses Next.js `16.2.9`, React `19.2.7`, ESLint, Vitest, TypeScript, and Playwright.
-- `frontend/e2e` already runs against a production standalone Next.js server through `pnpm e2e`.
-- Frontend source uses same-origin browser API calls through `/api`, same-origin `/uploads` rewrites, demo Unsplash images, Google Fonts in `WiseAyoTheme.tsx`, data-URI CSS background images, and inline JSON-LD scripts in `RestaurantSite.tsx` and `WiseAyoTheme.tsx`.
-- Official Next.js CSP guidance documents nonce-based CSP as the strictest App Router path, but that approach makes pages dynamic and requires request-specific nonce plumbing. The current product needs a narrow production hardening task, not a rendering architecture migration.
+- `autonomous-integration` now includes approved RAI-001 through RAI-017.
+- `ai-cto/RELEASE_READINESS_AUDIT.md` was last written for RAI-010 and still records pre-RAI-011 blockers such as broken lint, unverified Docker startup, missing S3 storage implementation, missing browser E2E, missing notification test email, pgvector SQLite drift noise, and missing strict CSP.
+- RAI-011 through RAI-017 have since addressed several of those technical blockers.
+- `ai-cto/CURRENT_STATE.md`, `ai-cto/BACKLOG.md`, `ai-cto/DECISIONS.md`, and validation evidence need to be reconciled into a new go/no-go view.
+- Legal/operator pages remain placeholders and real production S3/CDN infrastructure verification still requires founder/operator inputs.
 
 ## Affected Users
 
-- Public restaurant visitors, because CSP reduces the blast radius of injected scripts, clickjacking, and unexpected resource loading.
-- Restaurant owners using the admin dashboard, because admin pages also need browser-side hardening.
-- Ayoub and future operators, because production-readiness claims should include a real frontend security header verified by browser smoke tests.
+- Ayoub, because he needs a clear first-demo/pilot decision rather than a stale audit.
+- Future restaurant owners, because the platform should not be presented as pilot-ready if known trust, legal, or infrastructure blockers remain.
+- Codex/CTO future cycles, because the next task should be selected from current evidence rather than old RAI-010 findings.
 
 ## Business Value
 
-A tested production CSP improves trust before demos move toward public restaurant traffic. It also creates a documented place to review future external script, image, font, storage, analytics, map, or CDN origins instead of silently allowing everything.
+A current readiness audit prevents wasted engineering on lower-value features and clarifies whether Ayoub should move toward outreach, provide founder-only inputs, or authorize a specific next blocker.
 
 ## Exact Scope
 
 Allowed:
 
-- Add a production CSP to the Next.js frontend through maintainable configuration.
-- Keep the policy compatible with the existing standalone Next.js build, public restaurant pages, admin login/dashboard smoke paths, demo images, same-origin API rewrites, and uploads.
-- Add a small reusable CSP builder if it makes the policy testable.
-- Add unit tests for CSP construction and source parsing.
-- Add or update Playwright smoke coverage proving the header exists and critical pages work without CSP console violations.
-- Add minimal documentation/env examples for configurable external image/media/font/connect sources if the repository needs them for real uploads or hosted assets.
-- Update CI only if the existing e2e/lint/test/build flow does not exercise the repaired CSP gate.
+- Inspect the current repository, CTO files, recent commits, CI/workflow configuration, frontend/backend validation commands, Docker configuration, production-readiness docs, public/customer flows, admin/owner flows, security posture, storage posture, legal/operator readiness, and deployment readiness.
+- Run validation needed to support the verdict.
+- Update `ai-cto/RELEASE_READINESS_AUDIT.md` with a current RAI-018 audit.
+- Update CTO operating files with the audit result.
+- Classify remaining blockers as autonomous technical, founder/operator required, or later/non-blocking.
 
 Not allowed:
 
-- Do not remove or weaken existing frontend validation.
-- Do not add `*` wildcard source allowances.
-- Do not add production `unsafe-eval`.
-- Do not silently allow every inline script/eval.
-- Do not use report-only mode as the final gate for this task.
-- Do not add blanket ignores, broad source exclusions, or mass suppressions.
-- Do not migrate the app to nonce-based dynamic rendering unless repository evidence proves the static/header approach cannot work.
-- Do not redesign frontend/admin pages.
-- Do not touch backend behavior, auth contracts, tenant isolation, database schema, migrations, pricing, legal text, secrets, production deployment, `main`, or `ai-production-saas-upgrade`.
+- Do not implement new product features.
+- Do not edit frontend/backend application behavior unless the audit cannot run because of a tiny documentation/evidence typo in CTO files.
+- Do not change legal content or invent final legal facts.
+- Do not configure real S3/CDN credentials or paid infrastructure.
+- Do not deploy.
+- Do not merge into `main` or `ai-production-saas-upgrade`.
+- Do not force-push.
+- Do not start RAI-019 unless this audit identifies a real critical/high autonomous technical blocker.
 
 ## Acceptance Criteria
 
-1. Production frontend document responses include a `Content-Security-Policy` header.
-2. Development remains usable without requiring Fast Refresh/Turbopack CSP exceptions in normal local development.
-3. The production CSP includes at minimum:
-   - `default-src 'self'`;
-   - `base-uri 'self'`;
-   - `object-src 'none'`;
-   - `frame-ancestors 'none'`;
-   - `form-action 'self'`;
-   - `script-src` without `*` and without production `unsafe-eval`;
-   - `style-src` without `*`;
-   - `connect-src` without `*`;
-   - `img-src` supporting current same-origin uploads, data/blob image use, and explicitly configured/known image hosts;
-   - `font-src` supporting current font loading;
-   - `media-src` supporting current same-origin uploads and explicitly configured/known media hosts.
-4. Any use of production `unsafe-inline` is documented and justified by current Next.js/static inline script or style evidence, not hidden.
-5. External sources are explicit and configuration-driven where real deployment may need additional trusted hosts.
-6. Playwright verifies the CSP header on public and admin frontend pages and fails on CSP browser console violations during covered smoke flows.
-7. Existing frontend lint, tests, TypeScript check, production build, and browser smoke pass.
-8. Backend tests are not required unless backend or shared operational files change.
-9. `git diff --check` and `RUN_STATE.json` JSON validation pass.
+1. The audit is based on actual repository evidence and current validation, not assumptions.
+2. `ai-cto/RELEASE_READINESS_AUDIT.md` is updated from stale RAI-010 findings to a current RAI-018 verdict.
+3. The audit explicitly revisits at least:
+   - public restaurant pages;
+   - mobile/customer paths;
+   - reservations/orders;
+   - admin owner workflows;
+   - authentication and CSRF posture;
+   - tenant isolation evidence;
+   - notifications;
+   - storage/S3 readiness;
+   - migrations/drift;
+   - Docker/local demo readiness;
+   - frontend lint/test/type/build/e2e gates;
+   - production CSP;
+   - German legal/operator readiness;
+   - deployment/pilot operations.
+4. Remaining blockers are ranked and labeled by who can unblock them.
+5. The verdict clearly says whether RestaurantAI is ready for:
+   - a founder-led local demo;
+   - a controlled private pilot with one restaurant;
+   - broader public production launch.
+6. If no critical/high autonomous technical blocker remains, RAI-019 is not started.
+7. If a critical/high autonomous technical blocker is found, the audit names exactly one next task candidate for CTO selection.
+8. Validation results are recorded with exact commands and counts.
 
 ## Tests Required
+
+Repository/CTO checks:
+
+```powershell
+git status --short --branch
+git log --oneline -20
+python -m json.tool ai-cto/RUN_STATE.json
+git diff --check
+```
 
 Frontend:
 
@@ -99,13 +107,6 @@ pnpm.cmd build
 pnpm.cmd e2e
 ```
 
-Final checks:
-
-```powershell
-git diff --check
-python -m json.tool ai-cto/RUN_STATE.json
-```
-
 Backend:
 
 ```powershell
@@ -113,22 +114,28 @@ cd backend
 python -m pytest
 ```
 
-Run backend tests only if backend or shared operational files are changed.
+Operational:
+
+```powershell
+docker compose config
+```
+
+Do not run destructive Docker volume cleanup or production-like deployment actions.
 
 ## Risks
 
-- Too strict a policy can break Next.js hydration, inline JSON-LD, Tailwind/style output, Google Fonts, demo images, uploads, or Playwright smoke paths.
-- Too loose a policy can create false confidence by allowing all scripts, all connections, or production eval.
-- Adding nonce-based CSP now could force dynamic rendering and create broad performance/architecture changes outside the safe task scope.
-- S3/CDN origins are operator-specific; this task can add configuration hooks but cannot verify real infrastructure without founder/operator credentials.
+- A stale audit could mislead Ayoub into outreach before legal/operator or infrastructure blockers are solved.
+- Overstating readiness would be worse than a conservative no-go verdict.
+- Running unnecessary infrastructure actions could mutate local state or cross founder-only boundaries.
 
 ## Completion Evidence
 
 Codex must write `ai-cto/IMPLEMENTATION_REPORT.md` with:
 
 - files changed;
-- exact CSP directives and external source behavior;
-- explanation of any `unsafe-inline` allowance;
-- tests added or updated;
-- validation commands, versions/counts/warnings, and results;
-- confirmation that no backend behavior, auth, tenant isolation, schema, migration, legal text, secret, deployment, or protected branch was changed.
+- evidence inspected;
+- validation commands and results;
+- readiness verdicts for local demo, controlled private pilot, and public launch;
+- remaining blockers by owner;
+- whether a RAI-019 autonomous task is justified;
+- confirmation that no product code, legal facts, credentials, deployment, protected branch, or destructive operation changed.
